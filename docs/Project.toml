@@ -5,7 +5,7 @@ EcologicalInterfaces = "8e6d5b20-9a4f-4c72-b61e-3f2d7c8a9104"
 
 [sources]
 BipartiteEcologicalNetworks = {path = ".."}
-EcologicalInterfaces = {url = "https://github.com/ecorecipes/EcologicalInterfaces.jl"}
+EcologicalInterfaces = {rev = "main", url = "https://github.com/ecorecipes/EcologicalInterfaces.jl"}
 
 [compat]
 BipartiteEcologicalNetworks = "0.1"

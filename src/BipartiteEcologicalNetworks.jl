@@ -19,13 +19,14 @@ Provides:
   [`d_prime`](@ref) and [`network_specialization`](@ref) / [`h2_prime`](@ref), and
   Barber (2007) / Beckett (2016) [`bipartite_modularity`](@ref) and
   [`detect_bipartite_modules`](@ref) (LPAb+ / DIRTLPAwb+).
-- **Saturating mutualistic ODEs & structural stability**: Bastolla et al. (2009) / Rohr et
-  al. (2014) Holling type-II mutualistic model ([`MutualisticODEParams`](@ref),
-  [`MutualisticModel`](@ref)), standalone Dormand–Prince 5(4) / RK4 integrator
-  ([`simulate_mutualism`](@ref)), exact [`mutualistic_jacobian`](@ref),
-  [`mutualistic_equilibrium`](@ref), Genz-based [`mutualistic_feasibility_domain`](@ref) /
-  [`structural_stability`](@ref), and [`pollinator_decline_tipping`](@ref) hysteresis
-  analysis.
+- **Saturating mutualistic ODEs, behavioural rewiring & structural stability**: Bastolla et
+  al. (2009) / Rohr et al. (2014) Holling type-II mutualistic model
+  ([`MutualisticODEParams`](@ref), [`MutualisticModel`](@ref)), adaptive foraging rewiring
+  ([`BehaviouralRewiring`](@ref), [`rewire_mutualistic_model`](@ref)), standalone
+  Dormand–Prince 5(4) / RK4 integrator ([`simulate_mutualism`](@ref)), exact
+  [`mutualistic_jacobian`](@ref), [`mutualistic_equilibrium`](@ref), Genz-based
+  [`mutualistic_feasibility_domain`](@ref) / [`structural_stability`](@ref), and
+  [`pollinator_decline_tipping`](@ref) hysteresis analysis.
 - **Kéfi-style multilayer ecological networks**: [`layer_connectance`](@ref),
   [`multilayer_connectance`](@ref), [`multiplex_degree`](@ref),
   [`interlayer_degree_correlation`](@ref), [`multilayer_overlap`](@ref),
@@ -54,7 +55,8 @@ using EcologicalInterfaces: EcologicalInterfaces, AbstractEcologicalAction,
                             AsymptoticResilience, NoIntervention, RecoveryDebtResilience,
                             ResilienceEstimate, StructuralStabilityResilience,
                             TransientReactivity, apply_action, evaluate_resilience,
-                            no_intervention, outcome, simulate, with_parameters
+                            final_abundance, no_intervention, outcome, simulate,
+                            species_trajectory, with_parameters
 using JSON: JSON
 using LinearAlgebra: I, LowerTriangular, Symmetric, cholesky, dot, eigvals, issuccess, lu,
                      norm
@@ -83,9 +85,10 @@ export species_specialization, d_prime, network_specialization, h2_prime
 # Modularity
 export bipartite_modularity, detect_bipartite_modules
 
-# Mutualistic ODEs, structural stability & tipping
+# Mutualistic ODEs, behavioural rewiring, structural stability & tipping
 export MutualisticODEParams, MutualisticModel, MutualisticSimulation,
-       TippingAnalysisResult, mutualistic_rhs!, simulate_mutualism, mutualistic_jacobian,
+       BehaviouralRewiring, TippingAnalysisResult, mutualistic_rhs!,
+       rewire_mutualistic_model, simulate_mutualism, mutualistic_jacobian,
        mutualistic_equilibrium, mutualistic_feasibility_domain, structural_stability,
        pollinator_decline_tipping
 
@@ -102,11 +105,12 @@ export parse_weboflife_csv, parse_weboflife_json, load_weboflife_network,
        fetch_mangal_network, parse_globi_tsv, parse_globi_json, load_globi_network,
        fetch_globi_network, load_bundled_network, bundled_network_names
 
-# Actions & weak-dependency extension hooks
+# Actions, EcologicalInterfaces trajectory verbs & weak-dependency extension hooks
 export PollinatorHabitatRestoration, InvasiveSpeciesRemoval, PesticideReduction,
        NetworkManagementAction, network_utility, mutualistic_decision_problem,
        multilayer_decision_problem, to_community_jacobian, to_interaction_matrix,
-       extract_foodweb, embed_foodweb, network_resilience_profile
+       extract_foodweb, embed_foodweb, network_resilience_profile,
+       species_trajectory, final_abundance
 
 include("errors.jl")
 include("types.jl")

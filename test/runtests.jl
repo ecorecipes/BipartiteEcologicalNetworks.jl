@@ -19,6 +19,7 @@ using Tables: Tables
     include("test_specialization.jl")
     include("test_modularity.jl")
     include("test_mutualistic_ode.jl")
+    include("test_hardening.jl")
     include("test_multilayer.jl")
     include("test_loaders.jl")
     include("test_interfaces.jl")

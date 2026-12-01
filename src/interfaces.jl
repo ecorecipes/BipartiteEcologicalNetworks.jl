@@ -268,6 +268,11 @@ function EcologicalInterfaces.apply_action(m::MutualisticModel, act::InvasiveSpe
 end
 
 function EcologicalInterfaces.apply_action(m::MutualisticModel,
+                                           act::BehaviouralRewiring)
+    return rewire_mutualistic_model(m, act)
+end
+
+function EcologicalInterfaces.apply_action(m::MutualisticModel,
                                            act::NetworkManagementAction)
     return act.fn(m)
 end
@@ -314,6 +319,75 @@ function EcologicalInterfaces.outcome(sim::MutualisticSimulation)
             richness=Float64(n_alive), persistence=n_alive / (R + C),
             plant_persistence=p_alive / R, pollinator_persistence=a_alive / C,
             min_abundance=min_ab)
+end
+
+function _resolve_mutualistic_species_idx(sim::MutualisticSimulation, idx::Integer)
+    S = size(sim.u, 1)
+    k = Int(idx)
+    (1 <= k <= S) || throw(BoundsError(1:S, k))
+    return k
+end
+
+function _resolve_mutualistic_species_idx(sim::MutualisticSimulation, name::AbstractString)
+    R = length(sim.row_species)
+    k_r = findfirst(==(name), sim.row_species)
+    k_r !== nothing && return k_r
+    k_c = findfirst(==(name), sim.col_species)
+    k_c !== nothing && return R + k_c
+    return throw(NetworkDomainError(:species, name,
+                                    "species \"$name\" not found in simulation labels"))
+end
+
+function _resolve_mutualistic_species_idx(sim::MutualisticSimulation, name::Symbol)
+    return _resolve_mutualistic_species_idx(sim, String(name))
+end
+
+function _resolve_mutualistic_species_idx(sim::MutualisticSimulation,
+                                          sel::Tuple{Symbol,Integer})
+    guild, idx_raw = sel
+    idx = Int(idx_raw)
+    R = length(sim.row_species)
+    C = length(sim.col_species)
+    if guild === :plants || guild === :plant || guild === :rows || guild === :row
+        (1 <= idx <= R) || throw(BoundsError(sim.row_species, idx))
+        return idx
+    elseif guild === :animals || guild === :animal || guild === :pollinators ||
+           guild === :pollinator || guild === :cols || guild === :col
+        (1 <= idx <= C) || throw(BoundsError(sim.col_species, idx))
+        return R + idx
+    end
+    return throw(NetworkDomainError(:guild, guild,
+                                    "guild must be :plants/:rows or :animals/:pollinators/:cols"))
+end
+
+function EcologicalInterfaces.species_trajectory(sim::MutualisticSimulation,
+                                                 species::Union{Integer,Symbol,
+                                                                AbstractString,
+                                                                Tuple{Symbol,Integer}})
+    idx = _resolve_mutualistic_species_idx(sim, species)
+    return Vector{Float64}(sim.u[idx, :])
+end
+
+function EcologicalInterfaces.final_abundance(sim::MutualisticSimulation,
+                                              species::Union{Integer,Symbol,
+                                                             AbstractString,
+                                                             Tuple{Symbol,Integer}})
+    idx = _resolve_mutualistic_species_idx(sim, species)
+    return sim.final_state[idx]
+end
+
+function EcologicalInterfaces.final_abundance(sim::MutualisticSimulation)
+    R = length(sim.row_species)
+    C = length(sim.col_species)
+    out = Dict{Symbol,Float64}()
+    sizehint!(out, R + C)
+    for i in 1:R
+        out[Symbol(sim.row_species[i])] = sim.final_state[i]
+    end
+    for j in 1:C
+        out[Symbol(sim.col_species[j])] = sim.final_state[R + j]
+    end
+    return out
 end
 
 # --- MultilayerScenarioProblem & MultilayerEcologicalNetwork verbs ---
@@ -1026,5 +1100,11 @@ end
 function Base.show(io::IO, ::MIME"text/plain", s::MultilayerSimulation)
     println(io, "MultilayerSimulation (", length(s.species), " species, ", length(s.t),
             " time steps, converged = ", s.converged, ")")
+    return nothing
+end
+
+function Base.show(io::IO, ::MIME"text/plain", r::BehaviouralRewiring)
+    println(io, "BehaviouralRewiring (rate = ", _fmt_val(r.rate), ", rule = :", r.rule,
+            ", target_guild = :", r.target_guild, ")")
     return nothing
 end

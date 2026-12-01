@@ -427,7 +427,8 @@ Handles both integer interaction counts (using exact discrete convex maximisatio
 ``H_{2,\\max} = H(R) + H(C)``), together with deterministic and multi-start extreme-point
 search for ``H_{2,\\min}``.
 
-Returns `(H2_prime=..., H2=..., H2_min=..., H2_max=..., mutual_information=...)`.
+Returns `(H2_prime=..., h2_prime=..., H2=..., H2_min=..., H2_max=..., mutual_information=...)`,
+where `h2_prime` is a lowercase alias equal to `H2_prime`.
 """
 function network_specialization(W::AbstractMatrix{<:Real};
                                 integer_bounds::Union{Nothing,Bool}=nothing,
@@ -437,7 +438,8 @@ function network_specialization(W::AbstractMatrix{<:Real};
     nr >= 0 || throw(NetworkDomainError(:n_restarts, n_restarts, "n_restarts must be >= 0"))
     m = sum(M)
     if m <= 0.0
-        return (; H2_prime=0.0, H2=0.0, H2_min=0.0, H2_max=0.0, mutual_information=0.0)
+        return (; H2_prime=0.0, h2_prime=0.0, H2=0.0, H2_min=0.0, H2_max=0.0,
+                mutual_information=0.0)
     end
 
     rs = vec(sum(M; dims=2))
@@ -468,7 +470,8 @@ function network_specialization(W::AbstractMatrix{<:Real};
 
     denom = h2_max - h2_min
     h2p = denom > 1e-14 ? clamp((h2_max - h2_obs) / denom, 0.0, 1.0) : 0.0
-    return (; H2_prime=h2p, H2=h2_obs, H2_min=h2_min, H2_max=h2_max, mutual_information=mi)
+    return (; H2_prime=h2p, h2_prime=h2p, H2=h2_obs, H2_min=h2_min, H2_max=h2_max,
+            mutual_information=mi)
 end
 
 function network_specialization(net::AbstractBipartiteNetwork;

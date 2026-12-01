@@ -540,6 +540,11 @@ end
 Result returned by [`simulate_mutualism`](@ref), storing time grid `t`, full trajectory
 `u` (``(R+C) \\times T``), guild slices `plants` and `animals`, `final_state`,
 `converged`, `max_rhs_norm`, and species labels.
+
+Supports `EcologicalInterfaces` trajectory verbs (`species_trajectory` and
+`final_abundance`) accepting an integer index `1:(R+C)`, a species `Symbol` or `String`
+label, or a `(guild, idx)` tuple such as `(:plants, 1)` or `(:animals, 2)`, always
+returning a time-ordered vector of length `length(sim.t)`.
 """
 struct MutualisticSimulation
     t::Vector{Float64}
@@ -553,34 +558,412 @@ struct MutualisticSimulation
     col_species::Vector{String}
 end
 
+# ------------------------------------------------------------------------------
+# Behavioural interaction rewiring (static action & dynamic adaptive foraging)
+# ------------------------------------------------------------------------------
+
+const _VALID_REWIRING_RULES = (:abundance_weighted, :generalist_fallback, :degree_weighted)
+const _VALID_REWIRING_GUILDS = (:animals, :plants, :both)
+
+"""
+    BehaviouralRewiring(rate; rule = :abundance_weighted, target_guild = :animals)
+    BehaviouralRewiring(; rate = 0.3, rule = :abundance_weighted, target_guild = :animals)
+
+Adaptive foraging / behavioural interaction rewiring intervention
+(`<:` `EcologicalInterfaces.AbstractEcologicalAction`) redistributing fraction
+`rate ∈ [0, 1]` of each species' interaction effort toward partner species according to
+`rule`:
+
+- `:abundance_weighted` (default): shift foraging effort proportionally to partner
+  abundances (Valdovinos et al. 2013, 2016).
+- `:degree_weighted`: shift effort proportionally to partner network degrees.
+- `:generalist_fallback`: shift effort toward the most generalist partner(s) (maximum
+  degree).
+
+`target_guild` specifies which guild rewires (`:animals`, `:plants`, or `:both`). Apply
+to a [`MutualisticModel`](@ref) via [`rewire_mutualistic_model`](@ref) or
+`EcologicalInterfaces.apply_action`.
+"""
+struct BehaviouralRewiring <: AbstractEcologicalAction
+    rate::Float64
+    rule::Symbol
+    target_guild::Symbol
+    function BehaviouralRewiring(rate::Real;
+                                 rule::Symbol=:abundance_weighted,
+                                 target_guild::Symbol=:animals)
+        rf = Float64(rate)
+        (isfinite(rf) && 0.0 <= rf <= 1.0) ||
+            throw(NetworkDomainError(:rate, rate, "rewiring rate must lie in [0, 1]"))
+        rule in _VALID_REWIRING_RULES ||
+            throw(NetworkDomainError(:rule, rule,
+                                     "rewiring rule must be one of $_VALID_REWIRING_RULES"))
+        target_guild in _VALID_REWIRING_GUILDS ||
+            throw(NetworkDomainError(:target_guild, target_guild,
+                                     "target_guild must be one of $_VALID_REWIRING_GUILDS"))
+        return new(rf, rule, target_guild)
+    end
+end
+
+function BehaviouralRewiring(; rate::Real=0.3, rule::Symbol=:abundance_weighted,
+                             target_guild::Symbol=:animals)
+    return BehaviouralRewiring(rate; rule, target_guild)
+end
+
+function _rewiring_target_dist(rule::Symbol, degrees::Vector{Int},
+                               abundances::AbstractVector{Float64})
+    n = length(degrees)
+    q = Vector{Float64}(undef, n)
+    if rule === :abundance_weighted
+        tot = 0.0
+        @inbounds for k in 1:n
+            v = max(0.0, abundances[k])
+            q[k] = v
+            tot += v
+        end
+        if tot > 0.0
+            inv_t = 1.0 / tot
+            @inbounds for k in 1:n
+                q[k] *= inv_t
+            end
+        else
+            fill!(q, 1.0 / n)
+        end
+    elseif rule === :degree_weighted
+        tot = 0.0
+        @inbounds for k in 1:n
+            v = Float64(max(degrees[k], 0))
+            q[k] = v
+            tot += v
+        end
+        if tot > 0.0
+            inv_t = 1.0 / tot
+            @inbounds for k in 1:n
+                q[k] *= inv_t
+            end
+        else
+            fill!(q, 1.0 / n)
+        end
+    elseif rule === :generalist_fallback
+        dmax = maximum(degrees; init=0)
+        if dmax > 0
+            cnt = 0
+            @inbounds for k in 1:n
+                if degrees[k] == dmax
+                    q[k] = 1.0
+                    cnt += 1
+                else
+                    q[k] = 0.0
+                end
+            end
+            inv_c = 1.0 / cnt
+            @inbounds for k in 1:n
+                q[k] *= inv_c
+            end
+        else
+            fill!(q, 1.0 / n)
+        end
+    else
+        throw(NetworkDomainError(:rule, rule,
+                                 "rewiring rule must be one of $_VALID_REWIRING_RULES"))
+    end
+    return q
+end
+
+"""
+    rewire_mutualistic_model(model::MutualisticModel, rewiring::BehaviouralRewiring;
+                             abundances = nothing) -> MutualisticModel
+
+Return a new [`MutualisticModel`](@ref) (without mutating `model`) whose mutualistic
+interaction matrices (`params.gamma_P`, `params.gamma_A`) and network weights redistribute
+fraction `rewiring.rate` of foraging effort according to `rewiring.rule` and
+`rewiring.target_guild`, preserving total foraging effort invariants cleanly:
+
+- `target_guild = :animals`: preserves every animal's row sum of `gamma_A`, column sum of
+  `gamma_P`, and column sum of `network.weights`.
+- `target_guild = :plants`: preserves every plant's row sum of `gamma_P`, column sum of
+  `gamma_A`, and row sum of `network.weights`.
+- `target_guild = :both`: preserves every animal's row sum of `gamma_A`, every plant's row
+  sum of `gamma_P`, and total weight sum of `network.weights`.
+
+When `abundances` is omitted (`nothing`), `:abundance_weighted` rewiring uses `model.u0`.
+"""
+function rewire_mutualistic_model(model::MutualisticModel, rewiring::BehaviouralRewiring;
+                                  abundances::Union{Nothing,AbstractVector{<:Real}}=nothing)
+    R = length(model.params.alpha_P)
+    C = length(model.params.alpha_A)
+    ab = if abundances === nothing
+        model.u0
+    else
+        length(abundances) == R + C ||
+            throw(MutualismDynamicsError(:rewiring,
+                                         "abundances must have length $(R + C), got $(length(abundances))"))
+        v = Float64.(abundances)
+        all(x -> isfinite(x) && x >= 0.0, v) ||
+            throw(MutualismDynamicsError(:rewiring,
+                                         "abundances must be finite and >= 0"))
+        v
+    end
+
+    r = rewiring.rate
+    p = model.params
+    W = weight_matrix(model.network)
+    if r == 0.0
+        p_copy = MutualisticODEParams(copy(p.alpha_P), copy(p.alpha_A), copy(p.beta_P),
+                                      copy(p.beta_A), copy(p.gamma_P), copy(p.gamma_A),
+                                      copy(p.h_P), copy(p.h_A))
+        net_copy = WeightedBipartiteNetwork(copy(W), copy(model.network.row_species),
+                                            copy(model.network.col_species),
+                                            model.network.row_guild,
+                                            model.network.col_guild,
+                                            copy(model.network.metadata))
+        return MutualisticModel(net_copy, p_copy; u0=copy(model.u0), tspan=model.tspan,
+                                extinction_threshold=model.extinction_threshold,
+                                metadata=model.metadata)
+    end
+
+    rdeg = row_degrees(model.network)
+    cdeg = col_degrees(model.network)
+    q_P = _rewiring_target_dist(rewiring.rule, rdeg, @view ab[1:R])
+    q_A = _rewiring_target_dist(rewiring.rule, cdeg, @view ab[(R + 1):(R + C)])
+
+    gP_new = Matrix{Float64}(undef, R, C)
+    gA_new = Matrix{Float64}(undef, C, R)
+    W_new = Matrix{Float64}(undef, R, C)
+    keep = 1.0 - r
+
+    if rewiring.target_guild === :animals
+        @inbounds for j in 1:C
+            ea = 0.0
+            cp = 0.0
+            wc = 0.0
+            for i in 1:R
+                ea += p.gamma_A[j, i]
+                cp += p.gamma_P[i, j]
+                wc += W[i, j]
+            end
+            for i in 1:R
+                gA_new[j, i] = keep * p.gamma_A[j, i] + r * ea * q_P[i]
+                gP_new[i, j] = keep * p.gamma_P[i, j] + r * cp * q_P[i]
+                W_new[i, j] = keep * W[i, j] + r * wc * q_P[i]
+            end
+        end
+    elseif rewiring.target_guild === :plants
+        @inbounds for i in 1:R
+            ep = 0.0
+            ca = 0.0
+            wr = 0.0
+            for j in 1:C
+                ep += p.gamma_P[i, j]
+                ca += p.gamma_A[j, i]
+                wr += W[i, j]
+            end
+            for j in 1:C
+                gP_new[i, j] = keep * p.gamma_P[i, j] + r * ep * q_A[j]
+                gA_new[j, i] = keep * p.gamma_A[j, i] + r * ca * q_A[j]
+                W_new[i, j] = keep * W[i, j] + r * wr * q_A[j]
+            end
+        end
+    else # :both
+        w_row = vec(sum(W; dims=2))
+        w_col = vec(sum(W; dims=1))
+        @inbounds for j in 1:C
+            ea = 0.0
+            for i in 1:R
+                ea += p.gamma_A[j, i]
+            end
+            for i in 1:R
+                gA_new[j, i] = keep * p.gamma_A[j, i] + r * ea * q_P[i]
+            end
+        end
+        @inbounds for i in 1:R
+            ep = 0.0
+            for j in 1:C
+                ep += p.gamma_P[i, j]
+            end
+            for j in 1:C
+                gP_new[i, j] = keep * p.gamma_P[i, j] + r * ep * q_A[j]
+                W_new[i, j] = keep * W[i, j] +
+                              0.5 * r * (w_col[j] * q_P[i] + w_row[i] * q_A[j])
+            end
+        end
+    end
+
+    p_new = MutualisticODEParams(copy(p.alpha_P), copy(p.alpha_A), copy(p.beta_P),
+                                 copy(p.beta_A), gP_new, gA_new, copy(p.h_P), copy(p.h_A))
+    net_new = WeightedBipartiteNetwork(W_new, copy(model.network.row_species),
+                                       copy(model.network.col_species),
+                                       model.network.row_guild, model.network.col_guild,
+                                       copy(model.network.metadata))
+    return MutualisticModel(net_new, p_new; u0=copy(model.u0), tspan=model.tspan,
+                            extinction_threshold=model.extinction_threshold,
+                            metadata=model.metadata)
+end
+
+struct _RewiringODEParams
+    base::MutualisticODEParams
+    rewiring_rate::Float64
+    rewiring_rule::Symbol
+    animal_row_effort::Vector{Float64}
+    animal_col_effort_P::Vector{Float64}
+    static_q_P::Vector{Float64}
+end
+
+function _build_rewiring_ode_params(model::MutualisticModel, rewiring_rate::Float64,
+                                    rewiring_rule::Symbol)
+    p = model.params
+    R = length(p.alpha_P)
+    C = length(p.alpha_A)
+    e_A = Vector{Float64}(undef, C)
+    c_P = Vector{Float64}(undef, C)
+    @inbounds for j in 1:C
+        sa = 0.0
+        sp = 0.0
+        for i in 1:R
+            sa += p.gamma_A[j, i]
+            sp += p.gamma_P[i, j]
+        end
+        e_A[j] = sa
+        c_P[j] = sp
+    end
+    rdeg = row_degrees(model.network)
+    q_static = rewiring_rule === :abundance_weighted ? fill(1.0 / R, R) :
+               _rewiring_target_dist(rewiring_rule, rdeg, ones(Float64, R))
+    return _RewiringODEParams(p, rewiring_rate, rewiring_rule, e_A, c_P, q_static)
+end
+
+function _mutualistic_rewiring_rhs!(du::AbstractVector{Float64},
+                                    u::AbstractVector{Float64},
+                                    rp::_RewiringODEParams,
+                                    t::Float64=0.0)
+    _ = t
+    p = rp.base
+    R = length(p.alpha_P)
+    C = length(p.alpha_A)
+    r = rp.rewiring_rate
+    keep = 1.0 - r
+
+    # Compute effective plant foraging target share q_P(u) and summary moments
+    P_tot = 0.0
+    P_sq = 0.0
+    @inbounds for i in 1:R
+        Pi = max(0.0, u[i])
+        P_tot += Pi
+        P_sq += Pi * Pi
+    end
+
+    # Total rewired pollination pool sum_j C_j^P * A_j
+    rewired_poll_pool = 0.0
+    @inbounds for j in 1:C
+        Aj = max(0.0, u[R + j])
+        rewired_poll_pool += rp.animal_col_effort_P[j] * Aj
+    end
+
+    # Mean plant abundance weighted by q_P(u): sum_i q_P[i] * P_i
+    weighted_P = if rp.rewiring_rule === :abundance_weighted
+        P_tot > 0.0 ? (P_sq / P_tot) : 0.0
+    else
+        acc = 0.0
+        @inbounds for i in 1:R
+            acc += rp.static_q_P[i] * max(0.0, u[i])
+        end
+        acc
+    end
+
+    # Plant guild (indices 1:R)
+    @inbounds for i in 1:R
+        Pi = u[i]
+        if Pi <= 0.0
+            du[i] = 0.0
+            continue
+        end
+        comp = 0.0
+        for k in 1:R
+            comp += p.beta_P[i, k] * u[k]
+        end
+        mut_base = 0.0
+        for j in 1:C
+            mut_base += p.gamma_P[i, j] * u[R + j]
+        end
+        qi = if rp.rewiring_rule === :abundance_weighted
+            P_tot > 0.0 ? (Pi / P_tot) : (1.0 / R)
+        else
+            rp.static_q_P[i]
+        end
+        mut = keep * mut_base + r * qi * rewired_poll_pool
+        du[i] = Pi * (p.alpha_P[i] - comp + mut / (1.0 + p.h_P[i] * mut))
+    end
+
+    # Animal guild (indices R+1:R+C)
+    @inbounds for j in 1:C
+        Aj = u[R + j]
+        if Aj <= 0.0
+            du[R + j] = 0.0
+            continue
+        end
+        comp = 0.0
+        for l in 1:C
+            comp += p.beta_A[j, l] * u[R + l]
+        end
+        mut_base = 0.0
+        for i in 1:R
+            mut_base += p.gamma_A[j, i] * u[i]
+        end
+        mut = keep * mut_base + r * rp.animal_row_effort[j] * weighted_P
+        du[R + j] = Aj * (p.alpha_A[j] - comp + mut / (1.0 + p.h_A[j] * mut))
+    end
+    return du
+end
+
 """
     simulate_mutualism(model::MutualisticModel; u0=model.u0, tspan=model.tspan,
                        method=:dopri5, dt=0.05, reltol=1e-7, abstol=1e-9,
-                       max_steps=100_000, steady_tol=1e-6) -> MutualisticSimulation
+                       max_steps=100_000, steady_tol=1e-6,
+                       rewiring_rate=0.0,
+                       rewiring_rule=:abundance_weighted) -> MutualisticSimulation
 
 Integrate the saturating mutualistic ODE system using a standalone pure-Julia adaptive
 Dormand–Prince 5(4) (`method=:dopri5`, default) or fixed-step RK4 (`method=:rk4`) solver.
+
+When `rewiring_rate > 0` (`∈ (0, 1]`), pollinators dynamically rewire fraction
+`rewiring_rate` of their foraging effort according to `rewiring_rule`
+(`:abundance_weighted`, `:generalist_fallback`, or `:degree_weighted`), while
+`rewiring_rate == 0.0` (default) preserves bit-identical unrewired dynamics.
 """
 function simulate_mutualism(model::MutualisticModel;
                             u0::AbstractVector{<:Real}=model.u0,
                             tspan::Tuple{Real,Real}=model.tspan,
                             method::Symbol=:dopri5, dt::Real=0.05, reltol::Real=1e-7,
                             abstol::Real=1e-9, max_steps::Integer=100_000,
-                            steady_tol::Real=1e-6)
+                            steady_tol::Real=1e-6,
+                            rewiring_rate::Real=0.0,
+                            rewiring_rule::Symbol=:abundance_weighted)
     R = length(model.params.alpha_P)
     C = length(model.params.alpha_A)
     u_init = Float64.(u0)
     length(u_init) == R + C ||
         throw(MutualismDynamicsError(:simulate, "u0 must have length $(R + C)"))
+    rr = Float64(rewiring_rate)
+    (isfinite(rr) && 0.0 <= rr <= 1.0) ||
+        throw(NetworkDomainError(:rewiring_rate, rewiring_rate,
+                                 "rewiring_rate must lie in [0, 1]"))
+    rewiring_rule in _VALID_REWIRING_RULES ||
+        throw(NetworkDomainError(:rewiring_rule, rewiring_rule,
+                                 "rewiring_rule must be one of $_VALID_REWIRING_RULES"))
+
     ts_f = (Float64(tspan[1]), Float64(tspan[2]))
+    use_rewiring = rr > 0.0
+    rhs_fn = use_rewiring ? _mutualistic_rewiring_rhs! : mutualistic_rhs!
+    ode_p = use_rewiring ? _build_rewiring_ode_params(model, rr, rewiring_rule) :
+            model.params
+
     ts, us = if method === :dopri5
-        _integrate_dopri5(mutualistic_rhs!, u_init, ts_f, model.params;
+        _integrate_dopri5(rhs_fn, u_init, ts_f, ode_p;
                           reltol=Float64(reltol), abstol=Float64(abstol),
                           max_steps=Int(max_steps),
                           extinction_threshold=model.extinction_threshold,
                           dt_init=Float64(dt))
     elseif method === :rk4
-        _integrate_rk4(mutualistic_rhs!, u_init, ts_f, model.params; dt=Float64(dt),
+        _integrate_rk4(rhs_fn, u_init, ts_f, ode_p; dt=Float64(dt),
                        extinction_threshold=model.extinction_threshold,
                        max_steps=Int(max_steps))
     else
@@ -589,7 +972,7 @@ function simulate_mutualism(model::MutualisticModel;
     end
     final_u = vec(us[:, end])
     du = zeros(Float64, R + C)
-    mutualistic_rhs!(du, final_u, model.params, ts[end])
+    rhs_fn(du, final_u, ode_p, ts[end])
     rhs_norm = maximum(abs, du; init=0.0)
     return MutualisticSimulation(ts, us, us[1:R, :], us[(R + 1):(R + C), :], final_u,
                                  rhs_norm <= Float64(steady_tol), rhs_norm,
@@ -977,12 +1360,18 @@ end
     pollinator_decline_tipping(model::MutualisticModel;
                                driver_values=collect(range(0.0, 1.5; length=31)),
                                tspan=(0.0, 200.0), recovery_seed=1e-3,
-                               collapse_fraction=0.1, hysteresis_tol=0.05) -> TippingAnalysisResult
+                               collapse_fraction=0.1, hysteresis_tol=0.05,
+                               rewiring_rate=0.0,
+                               rewiring_rule=:abundance_weighted) -> TippingAnalysisResult
 
 Sweep a pollinator mortality/decay driver ``d_A`` (subtracted from `params.alpha_A`)
 forward (from high abundance) and backward (from collapsed abundance with small
 re-colonisation seed `recovery_seed`) to detect abrupt community collapse and hysteresis
 (Lever et al. 2014, *Ecology Letters* 17:350–359).
+
+Optionally enables dynamic behavioural foraging rewiring via `rewiring_rate ∈ [0, 1]` and
+`rewiring_rule` (`:abundance_weighted`, `:generalist_fallback`, or `:degree_weighted`),
+preserving bit-identical dynamics when `rewiring_rate == 0.0`.
 """
 function pollinator_decline_tipping(model::MutualisticModel;
                                     driver_values::AbstractVector{<:Real}=collect(range(0.0,
@@ -991,13 +1380,22 @@ function pollinator_decline_tipping(model::MutualisticModel;
                                     tspan::Tuple{Real,Real}=(0.0, 200.0),
                                     recovery_seed::Real=1e-3,
                                     collapse_fraction::Real=0.1,
-                                    hysteresis_tol::Real=0.05)
+                                    hysteresis_tol::Real=0.05,
+                                    rewiring_rate::Real=0.0,
+                                    rewiring_rule::Symbol=:abundance_weighted)
     dvals = sort(Float64.(driver_values))
     length(dvals) >= 2 ||
         throw(MutualismDynamicsError(:tipping, "driver_values must have >= 2 values"))
     seed_val = Float64(recovery_seed)
     (isfinite(seed_val) && seed_val >= 0.0) ||
         throw(MutualismDynamicsError(:tipping, "recovery_seed must be >= 0"))
+    rr = Float64(rewiring_rate)
+    (isfinite(rr) && 0.0 <= rr <= 1.0) ||
+        throw(NetworkDomainError(:rewiring_rate, rewiring_rate,
+                                 "rewiring_rate must lie in [0, 1]"))
+    rewiring_rule in _VALID_REWIRING_RULES ||
+        throw(NetworkDomainError(:rewiring_rule, rewiring_rule,
+                                 "rewiring_rule must be one of $_VALID_REWIRING_RULES"))
     ts = (Float64(tspan[1]), Float64(tspan[2]))
     R = length(model.params.alpha_P)
     C = length(model.params.alpha_A)
@@ -1012,7 +1410,8 @@ function pollinator_decline_tipping(model::MutualisticModel;
     for k in 1:K
         u_start = max.(u_cur, seed_val)
         m_k = _shift_pollinator_decay(model, dvals[k], u_start, ts)
-        sim = simulate_mutualism(m_k; u0=u_start, tspan=ts)
+        sim = simulate_mutualism(m_k; u0=u_start, tspan=ts, rewiring_rate=rr,
+                                 rewiring_rule=rewiring_rule)
         u_cur = sim.final_state
         fwd_P[k] = sum(@view u_cur[1:R])
         fwd_A[k] = sum(@view u_cur[(R + 1):(R + C)])
@@ -1028,7 +1427,8 @@ function pollinator_decline_tipping(model::MutualisticModel;
     for k in K:-1:1
         u_start = max.(u_back, seed_val)
         m_k = _shift_pollinator_decay(model, dvals[k], u_start, ts)
-        sim = simulate_mutualism(m_k; u0=u_start, tspan=ts)
+        sim = simulate_mutualism(m_k; u0=u_start, tspan=ts, rewiring_rate=rr,
+                                 rewiring_rule=rewiring_rule)
         u_back = sim.final_state
         bwd_P[k] = sum(@view u_back[1:R])
         bwd_A[k] = sum(@view u_back[(R + 1):(R + C)])

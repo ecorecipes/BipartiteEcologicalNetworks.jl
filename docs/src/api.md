@@ -76,8 +76,10 @@ detect_bipartite_modules
 MutualisticODEParams
 MutualisticModel
 MutualisticSimulation
+BehaviouralRewiring
 TippingAnalysisResult
 mutualistic_rhs!
+rewire_mutualistic_model
 simulate_mutualism
 mutualistic_jacobian
 mutualistic_equilibrium
