@@ -31,9 +31,23 @@ network modelling, and empirical interaction-network loaders for Julia 1.13+.
   optional weak-dependency extensions for `DecisionAnalysis.jl`, `CommunityMatrices.jl`,
   `FoodWebDynamics.jl`, and `ResilienceCore.jl`.
 
+## Tutorials
+
+Three executed Quarto tutorials walk through end-to-end empirical and dynamical workflows:
+
+- [Bipartite network structure, specialisation, modularity, and null models](tutorials/01_bipartite_structure_and_null_models.md)
+- [Saturating mutualistic dynamics, structural stability, tipping points, and management](tutorials/02_mutualistic_dynamics_and_tipping.md)
+- [Empirical network loaders, Kéfi multilayer communities, and extinction cascades](tutorials/03_kefi_multilayer_and_empirical_webs.md)
+
 ## Contents
 
 ```@contents
-Pages = ["guide.md", "api.md"]
+Pages = [
+    "guide.md",
+    "tutorials/01_bipartite_structure_and_null_models.md",
+    "tutorials/02_mutualistic_dynamics_and_tipping.md",
+    "tutorials/03_kefi_multilayer_and_empirical_webs.md",
+    "api.md",
+]
 Depth = 2
 ```

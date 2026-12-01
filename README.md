@@ -69,3 +69,36 @@ ss = structural_stability(model)
 kefi = load_bundled_network(:kefi_intertidal)
 sim = simulate_multilayer(kefi; tspan=(0.0, 120.0))
 ```
+
+## Vignettes, Documentation, and Cross-Language Validation
+
+- **Executed Quarto vignettes** live under `vignettes/` (rendered once to GitHub-flavoured
+  Markdown, standalone HTML, and LuaLaTeX PDF via `scripts/render_vignettes.jl`) and are
+  synced into `docs/src/tutorials/` via `scripts/sync_vignettes.jl`:
+  1. `01_bipartite_structure_and_null_models`: empirical plant–pollinator and
+     seed-dispersal webs, `nodf` / `wnodf`, Blüthgen $d'$ / $H_2'$, Barber/Beckett
+     modularity $Q_B$, and all five null models.
+  2. `02_mutualistic_dynamics_and_tipping`: Bastolla–Rohr Holling type-II mutualistic
+     ODEs, structural stability, pollinator-decline hysteresis, pluggable
+     `EcologicalInterfaces.evaluate_resilience` metrics, and conservation management
+     actions.
+  3. `03_kefi_multilayer_and_empirical_webs`: Web-of-Life, Mangal, and GloBI ingestion
+     pipelines, Kéfi 3-layer rocky-intertidal analysis, coupled multilayer ODEs, and
+     topological versus dynamical secondary extinction cascades.
+- **Cross-language R validation** (`validation/validate_bipartite.R`,
+  `validation/run_validation.jl`, documented in `validation/README.md`) verifies binary
+  and weighted NODF against CRAN `vegan::nestednodf`, saturating mutualistic ODEs
+  against `deSolve::ode` (`lsoda` and `rk4`), graph degrees, strengths, components,
+  projections, and modularity against `igraph`, Patefield/Curveball marginal invariants
+  against `stats::r2dtable` and `vegan::nullmodel`, and exact Blüthgen $d'$ / $H_2'$ and
+  Barber $Q_B$ formulas in independent base R.
+
+```sh
+# Render vignettes once (Markdown, HTML, PDF), sync into docs/, and build strict manual
+julia +1.13 scripts/render_vignettes.jl
+julia +1.13 scripts/sync_vignettes.jl
+julia +1.13 --project=docs docs/make.jl --no-deploy
+
+# Run cross-language R validation suite (requires R with vegan, deSolve, igraph, jsonlite)
+julia +1.13 --project validation/run_validation.jl
+```
