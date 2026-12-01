@@ -1,0 +1,23 @@
+{
+  "network_name": "M_PL_alpine_demo",
+  "row_guild": "plants",
+  "col_guild": "pollinators",
+  "interactions": [
+    {"species1": "Ranunculus_alpestris", "species2": "Bombus_alpinus", "connection_strength": 18},
+    {"species1": "Ranunculus_alpestris", "species2": "Syrphus_torvus", "connection_strength": 12},
+    {"species1": "Ranunculus_alpestris", "species2": "Musca_domestica", "connection_strength": 7},
+    {"species1": "Ranunculus_alpestris", "species2": "Erebia_epiphron", "connection_strength": 4},
+    {"species1": "Gentiana_verna", "species2": "Bombus_alpinus", "connection_strength": 14},
+    {"species1": "Gentiana_verna", "species2": "Bombus_monticola", "connection_strength": 11},
+    {"species1": "Gentiana_verna", "species2": "Erebia_epiphron", "connection_strength": 6},
+    {"species1": "Saxifraga_oppositifolia", "species2": "Bombus_alpinus", "connection_strength": 10},
+    {"species1": "Saxifraga_oppositifolia", "species2": "Syrphus_torvus", "connection_strength": 8},
+    {"species1": "Saxifraga_oppositifolia", "species2": "Andrena_lapponica", "connection_strength": 5},
+    {"species1": "Campanula_cochleariifolia", "species2": "Bombus_monticola", "connection_strength": 9},
+    {"species1": "Campanula_cochleariifolia", "species2": "Andrena_lapponica", "connection_strength": 7},
+    {"species1": "Dryas_octopetala", "species2": "Bombus_alpinus", "connection_strength": 6},
+    {"species1": "Dryas_octopetala", "species2": "Syrphus_torvus", "connection_strength": 4},
+    {"species1": "Silene_acaulis", "species2": "Erebia_epiphron", "connection_strength": 8},
+    {"species1": "Silene_acaulis", "species2": "Bombus_monticola", "connection_strength": 3}
+  ]
+}

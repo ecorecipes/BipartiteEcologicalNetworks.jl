@@ -1,0 +1,43 @@
+{
+  "id": 9001,
+  "name": "meadow_pollination_demo",
+  "description": "Temperate meadow plant-pollinator interaction web in Mangal v2 schema",
+  "date": "2024-06-15",
+  "nodes": [
+    {"id": 1, "original_name": "Trifolium pratense", "guild": "plants", "taxonomy": {"name": "Trifolium pratense", "rank": "species"}},
+    {"id": 2, "original_name": "Centaurea nigra", "guild": "plants", "taxonomy": {"name": "Centaurea nigra", "rank": "species"}},
+    {"id": 3, "original_name": "Lotus corniculatus", "guild": "plants", "taxonomy": {"name": "Lotus corniculatus", "rank": "species"}},
+    {"id": 4, "original_name": "Leucanthemum vulgare", "guild": "plants", "taxonomy": {"name": "Leucanthemum vulgare", "rank": "species"}},
+    {"id": 5, "original_name": "Prunella vulgaris", "guild": "plants", "taxonomy": {"name": "Prunella vulgaris", "rank": "species"}},
+    {"id": 6, "original_name": "Knautia arvensis", "guild": "plants", "taxonomy": {"name": "Knautia arvensis", "rank": "species"}},
+    {"id": 101, "original_name": "Bombus pascuorum", "guild": "pollinators", "taxonomy": {"name": "Bombus pascuorum", "rank": "species"}},
+    {"id": 102, "original_name": "Bombus lapidarius", "guild": "pollinators", "taxonomy": {"name": "Bombus lapidarius", "rank": "species"}},
+    {"id": 103, "original_name": "Apis mellifera", "guild": "pollinators", "taxonomy": {"name": "Apis mellifera", "rank": "species"}},
+    {"id": 104, "original_name": "Episyrphus balteatus", "guild": "pollinators", "taxonomy": {"name": "Episyrphus balteatus", "rank": "species"}},
+    {"id": 105, "original_name": "Maniola jurtina", "guild": "pollinators", "taxonomy": {"name": "Maniola jurtina", "rank": "species"}},
+    {"id": 106, "original_name": "Megachile willughbiella", "guild": "pollinators", "taxonomy": {"name": "Megachile willughbiella", "rank": "species"}},
+    {"id": 107, "original_name": "Rhingia campestris", "guild": "pollinators", "taxonomy": {"name": "Rhingia campestris", "rank": "species"}}
+  ],
+  "interactions": [
+    {"id": 1, "node_from": 101, "node_to": 1, "type": "pollination", "value": 26, "direction": "directed"},
+    {"id": 2, "node_from": 101, "node_to": 2, "type": "pollination", "value": 18, "direction": "directed"},
+    {"id": 3, "node_from": 101, "node_to": 3, "type": "pollination", "value": 15, "direction": "directed"},
+    {"id": 4, "node_from": 101, "node_to": 5, "type": "pollination", "value": 11, "direction": "directed"},
+    {"id": 5, "node_from": 102, "node_to": 1, "type": "pollination", "value": 19, "direction": "directed"},
+    {"id": 6, "node_from": 102, "node_to": 2, "type": "pollination", "value": 22, "direction": "directed"},
+    {"id": 7, "node_from": 102, "node_to": 3, "type": "pollination", "value": 14, "direction": "directed"},
+    {"id": 8, "node_from": 102, "node_to": 6, "type": "pollination", "value": 9, "direction": "directed"},
+    {"id": 9, "node_from": 103, "node_to": 1, "type": "pollination", "value": 14, "direction": "directed"},
+    {"id": 10, "node_from": 103, "node_to": 2, "type": "pollination", "value": 12, "direction": "directed"},
+    {"id": 11, "node_from": 103, "node_to": 4, "type": "pollination", "value": 8, "direction": "directed"},
+    {"id": 12, "node_from": 104, "node_to": 4, "type": "pollination", "value": 16, "direction": "directed"},
+    {"id": 13, "node_from": 104, "node_to": 2, "type": "pollination", "value": 7, "direction": "directed"},
+    {"id": 14, "node_from": 104, "node_to": 6, "type": "pollination", "value": 5, "direction": "directed"},
+    {"id": 15, "node_from": 105, "node_to": 2, "type": "pollination", "value": 11, "direction": "directed"},
+    {"id": 16, "node_from": 105, "node_to": 6, "type": "pollination", "value": 9, "direction": "directed"},
+    {"id": 17, "node_from": 106, "node_to": 3, "type": "pollination", "value": 10, "direction": "directed"},
+    {"id": 18, "node_from": 106, "node_to": 1, "type": "pollination", "value": 4, "direction": "directed"},
+    {"id": 19, "node_from": 107, "node_to": 5, "type": "pollination", "value": 8, "direction": "directed"},
+    {"id": 20, "node_from": 107, "node_to": 4, "type": "pollination", "value": 3, "direction": "directed"}
+  ]
+}

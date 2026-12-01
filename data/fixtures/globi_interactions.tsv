@@ -1,0 +1,16 @@
+sourceTaxonName	interactionTypeName	targetTaxonName	weight
+Apis mellifera	pollinates	Trifolium repens	14
+Apis mellifera	pollinates	Taraxacum officinale	9
+Apis mellifera	pollinates	Solidago canadensis	11
+Bombus terrestris	pollinates	Trifolium repens	18
+Bombus terrestris	pollinates	Digitalis purpurea	12
+Bombus terrestris	pollinates	Solidago canadensis	7
+Syrphus ribesii	pollinates	Taraxacum officinale	8
+Syrphus ribesii	pollinates	Solidago canadensis	6
+Misumena vatia	eats	Apis mellifera	3
+Misumena vatia	eats	Syrphus ribesii	4
+Parus major	eats	Misumena vatia	2
+Parus major	eats	Syrphus ribesii	5
+Trifolium repens	facilitates	Solidago canadensis	2
+Solidago canadensis	competesWith	Taraxacum officinale	3
+Taraxacum officinale	competesWith	Trifolium repens	2

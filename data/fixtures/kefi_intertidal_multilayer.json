@@ -1,0 +1,93 @@
+{
+  "name": "chilean_rocky_intertidal_kefi",
+  "reference": "Inspired by Kefi et al. (2015, Ecology 96:291-303; 2016, PLoS Biology 14:e1002527)",
+  "species": [
+    "Ulva_rigida",
+    "Mazzaella_laminarioides",
+    "Lessonia_nigrescens",
+    "Lithothamnion_sp",
+    "Perumytilus_purpuratus",
+    "Jehlius_cirratus",
+    "Notochthamalus_scabrosus",
+    "Scurria_zebrina",
+    "Fissurella_crassa",
+    "Chiton_granosis",
+    "Tegula_atra",
+    "Acanthocyclus_gayi",
+    "Concholepas_concholepas",
+    "Heliaster_helianthus"
+  ],
+  "interlayer_coupling": [
+    [1.0, 0.5, 0.5],
+    [0.5, 1.0, 0.3],
+    [0.5, 0.3, 1.0]
+  ],
+  "layers": [
+    {
+      "name": "trophic",
+      "kind": "trophic",
+      "directed": true,
+      "description": "Feeding links (consumer -> resource: entry [consumer, resource] > 0)",
+      "edges": [
+        ["Scurria_zebrina", "Ulva_rigida", 0.35],
+        ["Scurria_zebrina", "Mazzaella_laminarioides", 0.25],
+        ["Fissurella_crassa", "Ulva_rigida", 0.40],
+        ["Fissurella_crassa", "Mazzaella_laminarioides", 0.30],
+        ["Fissurella_crassa", "Lessonia_nigrescens", 0.15],
+        ["Chiton_granosis", "Ulva_rigida", 0.25],
+        ["Chiton_granosis", "Lithothamnion_sp", 0.30],
+        ["Tegula_atra", "Lessonia_nigrescens", 0.30],
+        ["Tegula_atra", "Mazzaella_laminarioides", 0.25],
+        ["Acanthocyclus_gayi", "Perumytilus_purpuratus", 0.30],
+        ["Acanthocyclus_gayi", "Jehlius_cirratus", 0.25],
+        ["Acanthocyclus_gayi", "Notochthamalus_scabrosus", 0.20],
+        ["Concholepas_concholepas", "Perumytilus_purpuratus", 0.40],
+        ["Concholepas_concholepas", "Jehlius_cirratus", 0.30],
+        ["Concholepas_concholepas", "Scurria_zebrina", 0.20],
+        ["Concholepas_concholepas", "Tegula_atra", 0.25],
+        ["Heliaster_helianthus", "Perumytilus_purpuratus", 0.45],
+        ["Heliaster_helianthus", "Jehlius_cirratus", 0.30],
+        ["Heliaster_helianthus", "Fissurella_crassa", 0.25],
+        ["Heliaster_helianthus", "Chiton_granosis", 0.20],
+        ["Heliaster_helianthus", "Tegula_atra", 0.25],
+        ["Heliaster_helianthus", "Acanthocyclus_gayi", 0.15]
+      ]
+    },
+    {
+      "name": "facilitative",
+      "kind": "facilitative",
+      "directed": true,
+      "description": "Positive non-trophic refuge and habitat modification ([beneficiary, facilitator] > 0)",
+      "edges": [
+        ["Perumytilus_purpuratus", "Lessonia_nigrescens", 0.20],
+        ["Scurria_zebrina", "Perumytilus_purpuratus", 0.25],
+        ["Chiton_granosis", "Perumytilus_purpuratus", 0.20],
+        ["Acanthocyclus_gayi", "Perumytilus_purpuratus", 0.30],
+        ["Tegula_atra", "Lessonia_nigrescens", 0.35],
+        ["Fissurella_crassa", "Lessonia_nigrescens", 0.25],
+        ["Mazzaella_laminarioides", "Lithothamnion_sp", 0.15],
+        ["Jehlius_cirratus", "Lithothamnion_sp", 0.15],
+        ["Perumytilus_purpuratus", "Jehlius_cirratus", 0.20],
+        ["Concholepas_concholepas", "Lessonia_nigrescens", 0.15]
+      ]
+    },
+    {
+      "name": "competitive",
+      "kind": "competitive",
+      "directed": true,
+      "description": "Negative non-trophic space competition and whiplash ([affected, actor] > 0)",
+      "edges": [
+        ["Jehlius_cirratus", "Perumytilus_purpuratus", 0.30],
+        ["Notochthamalus_scabrosus", "Perumytilus_purpuratus", 0.28],
+        ["Notochthamalus_scabrosus", "Jehlius_cirratus", 0.20],
+        ["Jehlius_cirratus", "Notochthamalus_scabrosus", 0.15],
+        ["Ulva_rigida", "Mazzaella_laminarioides", 0.18],
+        ["Mazzaella_laminarioides", "Ulva_rigida", 0.15],
+        ["Ulva_rigida", "Lessonia_nigrescens", 0.25],
+        ["Mazzaella_laminarioides", "Lessonia_nigrescens", 0.20],
+        ["Jehlius_cirratus", "Lessonia_nigrescens", 0.22],
+        ["Perumytilus_purpuratus", "Ulva_rigida", 0.10]
+      ]
+    }
+  ]
+}

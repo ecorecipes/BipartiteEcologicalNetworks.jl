@@ -1,0 +1,51 @@
+name = "BipartiteEcologicalNetworks"
+uuid = "54e5b04e-ea0c-4758-b12b-d63d1d50296d"
+authors = ["Simon Frost"]
+version = "0.1.0"
+
+[deps]
+Downloads = "f43a241f-c20a-4ad4-852c-f6b1247861c6"
+EcologicalInterfaces = "8e6d5b20-9a4f-4c72-b61e-3f2d7c8a9104"
+JSON = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
+Tables = "bd369af6-aec1-5ad0-b16a-f7cc5008161c"
+
+[weakdeps]
+CommunityMatrices = "3505f67d-a59f-4cd0-9f89-8c0896458498"
+DecisionAnalysis = "6a9d793e-d09c-4461-8cb4-55c12d181024"
+FoodWebDynamics = "00b8c1c6-283c-44e9-ae26-c0451d2a8725"
+ResilienceCore = "e31f93f6-99b1-4a70-b0c5-c402beffe4e1"
+
+[sources]
+EcologicalInterfaces = {url = "https://github.com/ecorecipes/EcologicalInterfaces.jl"}
+
+[extensions]
+BipartiteEcologicalNetworksCommunityMatricesExt = "CommunityMatrices"
+BipartiteEcologicalNetworksDecisionAnalysisExt = "DecisionAnalysis"
+BipartiteEcologicalNetworksFoodWebDynamicsExt = "FoodWebDynamics"
+BipartiteEcologicalNetworksResilienceCoreExt = "ResilienceCore"
+
+[compat]
+Aqua = "0.8"
+CommunityMatrices = "0.1, 0.2"
+DecisionAnalysis = "0.1"
+Downloads = "1"
+EcologicalInterfaces = "0.1.1"
+FoodWebDynamics = "0.1"
+JSON = "1"
+LinearAlgebra = "1"
+Random = "1"
+ResilienceCore = "0.1"
+Statistics = "1"
+Tables = "1"
+Test = "1"
+julia = "1.13"
+
+[extras]
+Aqua = "4c88cf16-eb10-579e-8560-4a9242c79595"
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[targets]
+test = ["Aqua", "Test"]
