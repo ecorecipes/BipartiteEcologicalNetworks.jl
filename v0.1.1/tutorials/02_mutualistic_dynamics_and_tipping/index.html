@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Saturating mutualistic dynamics, structural stability, tipping points, and management · BipartiteEcologicalNetworks.jl</title><meta name="title" content="Saturating mutualistic dynamics, structural stability, tipping points, and management · BipartiteEcologicalNetworks.jl"/><meta property="og:title" content="Saturating mutualistic dynamics, structural stability, tipping points, and management · BipartiteEcologicalNetworks.jl"/><meta property="twitter:title" content="Saturating mutualistic dynamics, structural stability, tipping points, and management · BipartiteEcologicalNetworks.jl"/><meta name="description" content="Documentation for BipartiteEcologicalNetworks.jl."/><meta property="og:description" content="Documentation for BipartiteEcologicalNetworks.jl."/><meta property="twitter:description" content="Documentation for BipartiteEcologicalNetworks.jl."/><meta property="og:url" content="https://ecorecipes.github.io/BipartiteEcologicalNetworks.jl/tutorials/02_mutualistic_dynamics_and_tipping/"/><meta property="twitter:url" content="https://ecorecipes.github.io/BipartiteEcologicalNetworks.jl/tutorials/02_mutualistic_dynamics_and_tipping/"/><link rel="canonical" href="https://ecorecipes.github.io/BipartiteEcologicalNetworks.jl/tutorials/02_mutualistic_dynamics_and_tipping/"/><script data-outdated-warner src="../../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL="../.."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../../assets/documenter.js"></script><script src="../../search_index.js"></script><script src="../../siteinfo.js"></script><script src="../../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../../assets/themeswap.js"></script></head><body><div id="documenter"><nav class="docs-sidebar"><div class="docs-package-name"><span class="docs-autofit"><a href="../../">BipartiteEcologicalNetworks.jl</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../../">Home</a></li><li><a class="tocitem" href="../../guide/">User Guide</a></li><li><span class="tocitem">Tutorials</span><ul><li><a class="tocitem" href="../01_bipartite_structure_and_null_models/">Bipartite network structure, specialisation, modularity, and null models</a></li><li class="is-active"><a class="tocitem" href>Saturating mutualistic dynamics, structural stability, tipping points, and management</a><ul class="internal"><li><a class="tocitem" href="#About-this-tutorial"><span>About this tutorial</span></a></li><li><a class="tocitem" href="#1.-Bastolla–Rohr-Holling-type-II-mutualistic-dynamics"><span>1. Bastolla–Rohr Holling type-II mutualistic dynamics</span></a></li><li><a class="tocitem" href="#2.-Structural-stability-and-feasibility-domains"><span>2. Structural stability and feasibility domains</span></a></li><li><a class="tocitem" href="#3.-Pollinator-decline-tipping-points-and-hysteresis"><span>3. Pollinator-decline tipping points and hysteresis</span></a></li><li><a class="tocitem" href="#4.-Multi-dimensional-resilience-via-EcologicalInterfaces.evaluate_resilience"><span>4. Multi-dimensional resilience via <code>EcologicalInterfaces.evaluate_resilience</code></span></a></li><li><a class="tocitem" href="#5.-Conservation-management-interventions"><span>5. Conservation management interventions</span></a></li></ul></li><li><a class="tocitem" href="../03_kefi_multilayer_and_empirical_webs/">Empirical network loaders, Kéfi multilayer communities, and extinction cascades</a></li></ul></li><li><a class="tocitem" href="../../api/">API Reference</a></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li><a class="is-disabled">Tutorials</a></li><li class="is-active"><a href>Saturating mutualistic dynamics, structural stability, tipping points, and management</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Saturating mutualistic dynamics, structural stability, tipping points, and management</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/ecorecipes/BipartiteEcologicalNetworks.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/ecorecipes/BipartiteEcologicalNetworks.jl/blob/main/docs/src/tutorials/02_mutualistic_dynamics_and_tipping.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Saturating-mutualistic-dynamics,-structural-stability,-tipping-points,-and-management"><a class="docs-heading-anchor" href="#Saturating-mutualistic-dynamics,-structural-stability,-tipping-points,-and-management">Saturating mutualistic dynamics, structural stability, tipping points, and management</a><a id="Saturating-mutualistic-dynamics,-structural-stability,-tipping-points,-and-management-1"></a><a class="docs-heading-anchor-permalink" href="#Saturating-mutualistic-dynamics,-structural-stability,-tipping-points,-and-management" title="Permalink"></a></h1><p>Simon Frost</p><ul><li><a href="#about-this-tutorial">About this tutorial</a></li><li><a href="#1-bastollarohr-holling-type-ii-mutualistic-dynamics">1. Bastolla–Rohr Holling type-II mutualistic dynamics</a></li><li><a href="#2-structural-stability-and-feasibility-domains">2. Structural stability and feasibility domains</a></li><li><a href="#3-pollinator-decline-tipping-points-and-hysteresis">3. Pollinator-decline tipping points and hysteresis</a></li><li><a href="#4-multi-dimensional-resilience-via-ecologicalinterfacesevaluate_resilience">4. Multi-dimensional resilience via <code>EcologicalInterfaces.evaluate_resilience</code></a></li><li><a href="#5-conservation-management-interventions">5. Conservation management interventions</a></li></ul><h2 id="About-this-tutorial"><a class="docs-heading-anchor" href="#About-this-tutorial">About this tutorial</a><a id="About-this-tutorial-1"></a><a class="docs-heading-anchor-permalink" href="#About-this-tutorial" title="Permalink"></a></h2><p>Structural architecture alone does not tell us whether a plant–pollinator community will persist under habitat loss, pesticide mortality, or invasive species pressure. This tutorial connects empirical bipartite webs to the nonlinear dynamical framework of Bastolla et al. (2009), Rohr, Saavedra &amp; Bascompte (2014), and Lever et al. (2014):</p><ol><li>Parameterising and integrating Holling type-II saturating  mutualistic ODEs (<code>MutualisticModel</code>, <code>simulate_mutualism</code>,  <code>mutualistic_equilibrium</code>, <code>mutualistic_jacobian</code>).</li><li>Measuring structural stability and feasibility domains  (<code>mutualistic_feasibility_domain</code> / <code>structural_stability</code>) across  mutualistic coupling gradients and against null topologies.</li><li>Detecting abrupt community collapse and hysteresis under gradual  pollinator decline (<code>pollinator_decline_tipping</code>).</li><li>Evaluating all four pluggable  <code>EcologicalInterfaces.evaluate_resilience</code> definitions  (<code>StructuralStabilityResilience</code>, <code>AsymptoticResilience</code>,  <code>TransientReactivity</code>, <code>RecoveryDebtResilience</code>) along a stress  gradient.</li><li>Comparing typed conservation interventions  (<code>PollinatorHabitatRestoration</code>, <code>PesticideReduction</code>,  <code>InvasiveSpeciesRemoval</code>, and a combined <code>NetworkManagementAction</code>)  using the <code>EcologicalInterfaces</code> workflow (<code>with_parameters</code>,  <code>apply_action</code>, <code>simulate</code>, <code>outcome</code>).</li></ol><pre><code class="language-julia hljs">using BipartiteEcologicalNetworks
+using EcologicalInterfaces
+using LinearAlgebra
+using Plots
+using Random
+using Statistics
+include(joinpath(&quot;..&quot;, &quot;_common.jl&quot;))</code></pre><h2 id="1.-Bastolla–Rohr-Holling-type-II-mutualistic-dynamics"><a class="docs-heading-anchor" href="#1.-Bastolla–Rohr-Holling-type-II-mutualistic-dynamics">1. Bastolla–Rohr Holling type-II mutualistic dynamics</a><a id="1.-Bastolla–Rohr-Holling-type-II-mutualistic-dynamics-1"></a><a class="docs-heading-anchor-permalink" href="#1.-Bastolla–Rohr-Holling-type-II-mutualistic-dynamics" title="Permalink"></a></h2><p>In the Bastolla et al. (2009) / Rohr et al. (2014) model, plant abundances <span>$P_i$</span> and pollinator abundances <span>$A_j$</span> evolve under intrinsic growth/mortality <span>$\alpha_i$</span>, intraguild competition <span>$\beta_{ik}$</span>, and saturating mutualistic benefits with handling time <span>$h_i$</span>:</p><p class="math-container">\[\frac{dP_i}{dt} = P_i \left(\alpha_i^P - \sum_{k=1}^R \beta_{ik}^P P_k +
+\frac{\sum_{j=1}^C \gamma_{ij}^P A_j}{1 + h_i^P \sum_{j=1}^C \gamma_{ij}^P A_j}\right),\]</p><p>and symmetrically for pollinators <span>$A_j$</span>, where the degree trade-off scales per-link mutualism as <span>$\gamma_{ij}^P = \gamma_0 W_{ij} / k_i^\delta$</span>.</p><p>We parameterise a <code>MutualisticModel</code> directly on the Mediterranean pollination web (<code>:weboflife_pollination</code>, 10 plants <span>$\times$</span> 12 pollinators), simulate transients with the pure-Julia adaptive Dormand–Prince 5(4) integrator (<code>simulate_mutualism</code>), and verify the interior equilibrium and exact analytical Jacobian (<code>mutualistic_equilibrium</code>, <code>mutualistic_jacobian</code>):</p><pre><code class="language-julia hljs">wol = load_bundled_network(:weboflife_pollination)
+u0_het = vcat(range(0.25, 0.90; length=n_rows(wol)),
+              range(0.20, 0.85; length=n_cols(wol)))
+model = MutualisticModel(wol; alpha_P=0.60, alpha_A=0.45, beta_intra=1.0,
+                         beta_inter=0.05, gamma0=0.25, delta=0.5, h=0.20,
+                         u0=u0_het, tspan=(0.0, 60.0))
+
+sim = simulate_mutualism(model; method=:dopri5)
+eq = mutualistic_equilibrium(model)
+J_eq = mutualistic_jacobian(model, eq.u)
+eig_J = eigvals(J_eq)
+
+diag_rows = [Any[&quot;Converged equilibrium&quot;, eq.converged],
+             Any[&quot;All species feasible (u* &gt; 0)&quot;, eq.is_feasible],
+             Any[&quot;Locally asymptotically stable&quot;, eq.is_locally_stable],
+             Any[&quot;Max Newton residual (inf-norm)&quot;,
+                 string(round(eq.residual; sigdigits=3))],
+             Any[&quot;Dominant eigenvalue Re(lambda_max)&quot;, eq.max_real_eigval],
+             Any[&quot;Total plant equilibrium biomass&quot;, sum(eq.plants)],
+             Any[&quot;Total pollinator equilibrium biomass&quot;, sum(eq.animals)]]
+md_table([&quot;dynamical diagnostic (Mediterranean 22-species web)&quot;, &quot;value&quot;],
+         diag_rows; digits=4)</code></pre><table><tr><th style="text-align: left">dynamical diagnostic (Mediterranean 22-species web)</th><th style="text-align: right">value</th></tr><tr><td style="text-align: left">Converged equilibrium</td><td style="text-align: right">yes</td></tr><tr><td style="text-align: left">All species feasible (u* \&gt; 0)</td><td style="text-align: right">yes</td></tr><tr><td style="text-align: left">Locally asymptotically stable</td><td style="text-align: right">yes</td></tr><tr><td style="text-align: left">Max Newton residual (inf-norm)</td><td style="text-align: right">6.45e-16</td></tr><tr><td style="text-align: left">Dominant eigenvalue Re(lambda_max)</td><td style="text-align: right">-0.1744</td></tr><tr><td style="text-align: left">Total plant equilibrium biomass</td><td style="text-align: right">7.8501</td></tr><tr><td style="text-align: left">Total pollinator equilibrium biomass</td><td style="text-align: right">7.1041</td></tr></table><p>Plotting individual plant and pollinator abundance trajectories alongside guild totals confirms smooth, monotone convergence toward the globally stable interior attractor:</p><pre><code class="language-julia hljs">p_dyn1 = plot(; xlabel=&quot;Time&quot;, ylabel=&quot;Plant biomass (P_i)&quot;,
+              title=&quot;Plant guild trajectories (10 species)&quot;, legend=false)
+for i in 1:n_rows(wol)
+    plot!(p_dyn1, sim.t, sim.plants[i, :]; alpha=0.8, linewidth=1.6)
+end
+
+p_dyn2 = plot(; xlabel=&quot;Time&quot;, ylabel=&quot;Pollinator biomass (A_j)&quot;,
+              title=&quot;Pollinator guild trajectories (12 species)&quot;, legend=false)
+for j in 1:n_cols(wol)
+    plot!(p_dyn2, sim.t, sim.animals[j, :]; alpha=0.8, linewidth=1.6)
+end
+
+png_figure(plot(p_dyn1, p_dyn2; layout=(1, 2), size=(860, 340)))</code></pre><p><img src="../02_mutualistic_dynamics_and_tipping_files/figure-commonmark/cell-4-output-1.png" alt/></p><h2 id="2.-Structural-stability-and-feasibility-domains"><a class="docs-heading-anchor" href="#2.-Structural-stability-and-feasibility-domains">2. Structural stability and feasibility domains</a><a id="2.-Structural-stability-and-feasibility-domains-1"></a><a class="docs-heading-anchor-permalink" href="#2.-Structural-stability-and-feasibility-domains" title="Permalink"></a></h2><p>Rather than checking whether a single intrinsic growth vector <span>$\alpha$</span> yields positive equilibrium abundances, Rohr, Saavedra &amp; Bascompte (2014) and Saavedra et al. (2017) measure the size of the entire <em>feasibility domain</em> <span>$\Omega$</span> — the fraction of the <span>$S$</span>-dimensional sphere of intrinsic growth vectors supporting coexistence of all <span>$S$</span> species — together with the species-normalised index <span>$\omega = \Omega^{1/S} \in [0, 1]$</span> and the angular distance <code>angle_to_centroid</code> between <span>$\alpha$</span> and the centre of the cone.</p><p>We sweep mutualistic strength <span>$\gamma_0 \in [0.05, 0.35]$</span> across three degree-trade-off exponents <span>$\delta \in \{0.0, 0.5, 1.0\}$</span> on the alpine meadow web (<code>:weboflife_pollination_json</code>, 6 plants <span>$\times$</span> 6 pollinators):</p><pre><code class="language-julia hljs">alpine = load_bundled_network(:weboflife_pollination_json)
+gammas = [0.05, 0.12, 0.20, 0.28, 0.35]
+deltas = [0.0, 0.5, 1.0]
+
+ss_table = Any[]
+omega_grid = zeros(length(gammas), length(deltas))
+for (ig, g0) in enumerate(gammas), (id, del) in enumerate(deltas)
+    m_gd = MutualisticModel(alpine; alpha_P=0.6, alpha_A=0.5, beta_intra=1.0,
+                            beta_inter=0.05, gamma0=g0, delta=del, h=0.2)
+    eq_gd = mutualistic_equilibrium(m_gd)
+    fd = structural_stability(m_gd; u_ref=eq_gd.u, n_samples=4000, rng=Xoshiro(77))
+    omega_grid[ig, id] = fd.omega
+    if del == 0.5
+        push!(ss_table,
+              Any[g0, fd.omega, fd.log_Omega, rad2deg(fd.angle_to_centroid),
+                  fd.is_feasible_linear, fd.is_dynamically_stable])
+    end
+end
+md_table([&quot;gamma0 (delta = 0.5)&quot;, &quot;omega = Omega^(1/S)&quot;, &quot;log(Omega)&quot;,
+          &quot;angle to centroid (deg)&quot;, &quot;linear feasible&quot;, &quot;dynamically stable&quot;],
+         ss_table; digits=3)</code></pre><table><tr><th style="text-align: left">gamma0 (delta = 0.5)</th><th style="text-align: right">omega = Omega^(1/S)</th><th style="text-align: right">log(Omega)</th><th style="text-align: right">angle to centroid (deg)</th><th style="text-align: right">linear feasible</th><th style="text-align: right">dynamically stable</th></tr><tr><td style="text-align: left">0.05</td><td style="text-align: right">0.447</td><td style="text-align: right">-9.667</td><td style="text-align: right">5.448</td><td style="text-align: right">yes</td><td style="text-align: right">yes</td></tr><tr><td style="text-align: left">0.12</td><td style="text-align: right">0.474</td><td style="text-align: right">-8.954</td><td style="text-align: right">6.699</td><td style="text-align: right">yes</td><td style="text-align: right">yes</td></tr><tr><td style="text-align: left">0.2</td><td style="text-align: right">0.506</td><td style="text-align: right">-8.169</td><td style="text-align: right">9.289</td><td style="text-align: right">yes</td><td style="text-align: right">yes</td></tr><tr><td style="text-align: left">0.28</td><td style="text-align: right">0.539</td><td style="text-align: right">-7.416</td><td style="text-align: right">12.675</td><td style="text-align: right">yes</td><td style="text-align: right">yes</td></tr><tr><td style="text-align: left">0.35</td><td style="text-align: right">0.568</td><td style="text-align: right">-6.79</td><td style="text-align: right">15.906</td><td style="text-align: right">yes</td><td style="text-align: right">yes</td></tr></table><p>Stronger mutualism steadily enlarges the normalised feasibility domain <span>$\omega$</span> (from <span>$0.447$</span> at <span>$\gamma_0 = 0.05$</span> to <span>$0.568$</span> at <span>$\gamma_0 = 0.35$</span>, widening the set of environmental conditions compatible with full coexistence) while rotating the feasibility cone centroid away from the uniform intrinsic growth vector (from <span>$5.45^\circ$</span> to <span>$15.91^\circ$</span>), and a stronger degree trade-off (<span>$\delta = 1.0$</span>) moderates asymmetry between hubs and specialists. We also compare the empirical alpine web against an ensemble of degree-preserving Curveball (<code>:fixed_fixed</code>) randomisations at <span>$\gamma_0 = 0.25$</span>, <span>$\delta = 0.5$</span>:</p><pre><code class="language-julia hljs">m_emp = MutualisticModel(alpine; alpha_P=0.6, alpha_A=0.5, beta_intra=1.0,
+                         beta_inter=0.05, gamma0=0.25, delta=0.5, h=0.2)
+fd_emp = structural_stability(m_emp; n_samples=4000, rng=Xoshiro(88))
+
+rng_ss = Xoshiro(99)
+null_omegas = Float64[]
+for _ in 1:30
+    nw = null_network(as_binary(alpine); method=:fixed_fixed, rng=rng_ss)
+    m_n = MutualisticModel(nw; alpha_P=0.6, alpha_A=0.5, beta_intra=1.0,
+                           beta_inter=0.05, gamma0=0.25, delta=0.5, h=0.2)
+    push!(null_omegas, structural_stability(m_n; n_samples=2000, rng=rng_ss).omega)
+end
+
+p_ss1 = plot(; xlabel=&quot;Mutualistic coupling strength (gamma0)&quot;,
+             ylabel=&quot;Structural stability (omega = Omega^(1/S))&quot;,
+             title=&quot;Feasibility domain vs mutualism &amp; trade-off&quot;, legend=:topleft)
+for (id, del) in enumerate(deltas)
+    plot!(p_ss1, gammas, omega_grid[:, id]; marker=:circle, label=&quot;delta = $del&quot;)
+end
+
+p_ss2 = histogram(null_omegas; bins=10, color=:steelblue, alpha=0.75,
+                  xlabel=&quot;Structural stability (omega)&quot;, ylabel=&quot;Null web count&quot;,
+                  title=&quot;Empirical alpine web vs Curveball null webs&quot;,
+                  label=&quot;Curveball null webs&quot;)
+vline!(p_ss2, [fd_emp.omega]; color=:firebrick, linestyle=:dash, linewidth=2.2,
+       label=&quot;Empirical web ($(round(fd_emp.omega; digits=3)))&quot;)
+
+png_figure(plot(p_ss1, p_ss2; layout=(1, 2), size=(880, 350)))</code></pre><p><img src="../02_mutualistic_dynamics_and_tipping_files/figure-commonmark/cell-6-output-1.png" alt/></p><h2 id="3.-Pollinator-decline-tipping-points-and-hysteresis"><a class="docs-heading-anchor" href="#3.-Pollinator-decline-tipping-points-and-hysteresis">3. Pollinator-decline tipping points and hysteresis</a><a id="3.-Pollinator-decline-tipping-points-and-hysteresis-1"></a><a class="docs-heading-anchor-permalink" href="#3.-Pollinator-decline-tipping-points-and-hysteresis" title="Permalink"></a></h2><p>When pollinators depend strongly on floral mutualism (<span>$\alpha_A$</span> near zero or negative, high mutualistic benefit <span>$\gamma_0$</span> with Holling-II saturation <span>$h &gt; 0$</span>), gradual increases in pollinator mortality <span>$d_A$</span> trigger an abrupt saddle-node collapse followed by a wide hysteresis loop: reducing mortality back below the collapse point does <em>not</em> restore the community until <span>$d_A$</span> falls below a much lower recovery threshold (Lever et al. 2014).</p><p>We run a 37-point forward–backward continuation sweep via <code>pollinator_decline_tipping</code> on the alpine meadow web:</p><pre><code class="language-julia hljs">model_tip = MutualisticModel(alpine; alpha_P=0.15, alpha_A=0.0, beta_intra=1.0,
+                             beta_inter=0.05, gamma0=1.0, delta=0.5, h=0.30,
+                             tspan=(0.0, 200.0))
+
+drivers = collect(range(0.0, 0.90; length=37))
+tip = pollinator_decline_tipping(model_tip; driver_values=drivers, tspan=(0.0, 200.0),
+                                 recovery_seed=1e-4)
+
+tip_rows = [Any[&quot;Forward collapse threshold (d_collapse)&quot;, tip.collapse_threshold],
+            Any[&quot;Backward recovery threshold (d_recovery)&quot;, tip.recovery_threshold],
+            Any[&quot;Hysteresis width (collapse - recovery)&quot;,
+                tip.collapse_threshold - tip.recovery_threshold],
+            Any[&quot;Hysteresis detected&quot;, tip.has_hysteresis],
+            Any[&quot;Integrated hysteresis area&quot;, tip.hysteresis_area],
+            Any[&quot;Initial pollinator biomass (d = 0)&quot;, tip.forward_animals[1]],
+            Any[&quot;Collapsed pollinator biomass (d = 0.9)&quot;, tip.forward_animals[end]]]
+md_table([&quot;pollinator-decline tipping summary (Lever et al. 2014)&quot;, &quot;value&quot;],
+         tip_rows; digits=3)</code></pre><table><tr><th style="text-align: left">pollinator-decline tipping summary (Lever et al. 2014)</th><th style="text-align: right">value</th></tr><tr><td style="text-align: left">Forward collapse threshold (d_collapse)</td><td style="text-align: right">0.55</td></tr><tr><td style="text-align: left">Backward recovery threshold (d_recovery)</td><td style="text-align: right">0.275</td></tr><tr><td style="text-align: left">Hysteresis width (collapse - recovery)</td><td style="text-align: right">0.275</td></tr><tr><td style="text-align: left">Hysteresis detected</td><td style="text-align: right">yes</td></tr><tr><td style="text-align: left">Integrated hysteresis area</td><td style="text-align: right">0.508</td></tr><tr><td style="text-align: left">Initial pollinator biomass (d = 0)</td><td style="text-align: right">5.255</td></tr><tr><td style="text-align: left">Collapsed pollinator biomass (d = 0.9)</td><td style="text-align: right">0.0</td></tr></table><p>The community endures pollinator decay up to <span>$d_{\text{collapse}} = 0.55$</span>, where the entire pollinator guild collapses abruptly to extinction; reversing the driver requires reducing stress all the way back to <span>$d_{\text{recovery}} = 0.275$</span> (a hysteresis width of <span>$0.275$</span>) before re-colonisation restores the pollinator guild:</p><pre><code class="language-julia hljs">p_tip1 = plot(tip.driver_values, tip.forward_animals; color=:firebrick, linewidth=2.4,
+              marker=:circle, markersize=3.5, label=&quot;Forward (increasing stress)&quot;,
+              xlabel=&quot;Pollinator mortality driver (d_A)&quot;,
+              ylabel=&quot;Total pollinator biomass&quot;,
+              title=&quot;Pollinator collapse and hysteresis loop&quot;, legend=:topright)
+plot!(p_tip1, tip.driver_values, tip.backward_animals; color=:steelblue, linewidth=2.4,
+      linestyle=:dash, marker=:diamond, markersize=3.5,
+      label=&quot;Backward (recovery)&quot;)
+vline!(p_tip1, [tip.collapse_threshold]; color=:firebrick, linestyle=:dot,
+       label=&quot;Collapse ($(round(tip.collapse_threshold; digits=3)))&quot;)
+vline!(p_tip1, [tip.recovery_threshold]; color=:steelblue, linestyle=:dot,
+       label=&quot;Recovery ($(round(tip.recovery_threshold; digits=3)))&quot;)
+
+p_tip2 = plot(tip.driver_values, tip.forward_richness; color=:firebrick, linewidth=2.2,
+              label=&quot;Forward richness&quot;, xlabel=&quot;Pollinator mortality driver (d_A)&quot;,
+              ylabel=&quot;Surviving species (plants + pollinators)&quot;,
+              title=&quot;Community richness along tipping sweep&quot;,
+              legend=:topright, ylims=(0, n_species(alpine) + 1))
+plot!(p_tip2, tip.driver_values, tip.backward_richness; color=:steelblue, linewidth=2.2,
+      linestyle=:dash, label=&quot;Backward richness&quot;)
+
+png_figure(plot(p_tip1, p_tip2; layout=(1, 2), size=(880, 360)))</code></pre><p><img src="../02_mutualistic_dynamics_and_tipping_files/figure-commonmark/cell-8-output-1.png" alt/></p><h2 id="4.-Multi-dimensional-resilience-via-EcologicalInterfaces.evaluate_resilience"><a class="docs-heading-anchor" href="#4.-Multi-dimensional-resilience-via-EcologicalInterfaces.evaluate_resilience">4. Multi-dimensional resilience via <code>EcologicalInterfaces.evaluate_resilience</code></a><a id="4.-Multi-dimensional-resilience-via-EcologicalInterfaces.evaluate_resilience-1"></a><a class="docs-heading-anchor-permalink" href="#4.-Multi-dimensional-resilience-via-EcologicalInterfaces.evaluate_resilience" title="Permalink"></a></h2><p>Because ecological resilience is not a single scalar property, <code>BipartiteEcologicalNetworks</code> implements all four pluggable <code>EcologicalInterfaces.evaluate_resilience</code> definitions on <code>MutualisticModel</code>:</p><ul><li><code>StructuralStabilityResilience()</code>: species-normalised feasibility domain <span>$\omega$</span>.</li><li><code>AsymptoticResilience()</code>: local asymptotic return rate <span>$-\max_k \operatorname{Re}(\lambda_k(J^*))$</span>.</li><li><code>TransientReactivity()</code>: maximum instantaneous perturbation amplification <span>$\lambda_{\max}(\tfrac{1}{2}(J^* + J^{*\top}))$</span> (Neubert &amp; Caswell 1997).</li><li><code>RecoveryDebtResilience(; horizon=30.0, normalized=true)</code>: normalised cumulative biomass deficit following a 50% pulse shock.</li></ul><p>We sweep moderate-to-severe pollinator stress (<code>pollinator_decay</code> from <span>$0.0$</span> to <span>$0.45$</span>) on the bistable alpine model using <code>with_parameters</code> and track all four resilience dimensions prior to collapse:</p><pre><code class="language-julia hljs">stress_grid = [0.0, 0.10, 0.20, 0.30, 0.40, 0.45]
+res_rows = Any[]
+ss_vals, ar_vals, tr_vals, rd_vals = Float64[], Float64[], Float64[], Float64[]
+
+for d_stress in stress_grid
+    m_s = with_parameters(model_tip, (; pollinator_decay=d_stress))
+    eq_s = mutualistic_equilibrium(m_s)
+    r_ss = evaluate_resilience(StructuralStabilityResilience(), m_s; u_ref=eq_s.u,
+                               n_samples=3000, rng=Xoshiro(505))
+    r_ar = evaluate_resilience(AsymptoticResilience(), m_s; eq=eq_s.u)
+    r_tr = evaluate_resilience(TransientReactivity(), m_s; eq=eq_s.u)
+    r_rd = evaluate_resilience(RecoveryDebtResilience(; horizon=30.0, normalized=true),
+                               m_s; eq=eq_s.u, pulse_fraction=0.5)
+    push!(ss_vals, r_ss.value)
+    push!(ar_vals, r_ar.value)
+    push!(tr_vals, r_tr.value)
+    push!(rd_vals, r_rd.value)
+    push!(res_rows,
+          Any[d_stress, sum(eq_s.animals), r_ss.value, r_ar.value, r_tr.value, r_rd.value])
+end
+md_table([&quot;pollinator decay&quot;, &quot;pollinator biomass&quot;, &quot;structural omega&quot;,
+          &quot;asymptotic return&quot;, &quot;transient reactivity&quot;, &quot;recovery debt&quot;],
+         res_rows; digits=3)</code></pre><table><tr><th style="text-align: left">pollinator decay</th><th style="text-align: right">pollinator biomass</th><th style="text-align: right">structural omega</th><th style="text-align: right">asymptotic return</th><th style="text-align: right">transient reactivity</th><th style="text-align: right">recovery debt</th></tr><tr><td style="text-align: left">0.0</td><td style="text-align: right">5.255</td><td style="text-align: right">0.86</td><td style="text-align: right">0.246</td><td style="text-align: right">-0.242</td><td style="text-align: right">0.052</td></tr><tr><td style="text-align: left">0.1</td><td style="text-align: right">4.55</td><td style="text-align: right">0.914</td><td style="text-align: right">0.169</td><td style="text-align: right">-0.162</td><td style="text-align: right">0.063</td></tr><tr><td style="text-align: left">0.2</td><td style="text-align: right">3.787</td><td style="text-align: right">0.918</td><td style="text-align: right">0.085</td><td style="text-align: right">-0.072</td><td style="text-align: right">0.082</td></tr><tr><td style="text-align: left">0.3</td><td style="text-align: right">2.951</td><td style="text-align: right">0.855</td><td style="text-align: right">0.023</td><td style="text-align: right">-0.002</td><td style="text-align: right">0.105</td></tr><tr><td style="text-align: left">0.4</td><td style="text-align: right">2.083</td><td style="text-align: right">0.645</td><td style="text-align: right">0.009</td><td style="text-align: right">0.01</td><td style="text-align: right">0.145</td></tr><tr><td style="text-align: left">0.45</td><td style="text-align: right">1.65</td><td style="text-align: right">0.628</td><td style="text-align: right">0.008</td><td style="text-align: right">0.033</td><td style="text-align: right">0.187</td></tr></table><p>As pollinator mortality approaches the collapse threshold (<span>$d_{\text{collapse}} = 0.55$</span>), asymptotic return rate falls sharply (critical slowing down), transient reactivity rises into the reactive regime, and normalised recovery debt increases — providing clear multi-dimensional early warning before abundance collapses:</p><pre><code class="language-julia hljs">p_r1 = plot(stress_grid, ss_vals; marker=:circle, color=:steelblue, legend=false,
+            xlabel=&quot;Pollinator decay&quot;, ylabel=&quot;omega&quot;,
+            title=&quot;Structural stability&quot;)
+p_r2 = plot(stress_grid, ar_vals; marker=:circle, color=:forestgreen, legend=false,
+            xlabel=&quot;Pollinator decay&quot;, ylabel=&quot;-max Re(lambda)&quot;,
+            title=&quot;Asymptotic return rate&quot;)
+p_r3 = plot(stress_grid, tr_vals; marker=:circle, color=:darkorange, legend=false,
+            xlabel=&quot;Pollinator decay&quot;, ylabel=&quot;r0 (reactivity)&quot;,
+            title=&quot;Transient reactivity&quot;)
+hline!(p_r3, [0.0]; color=:gray50, linestyle=:dot)
+p_r4 = plot(stress_grid, rd_vals; marker=:circle, color=:firebrick, legend=false,
+            xlabel=&quot;Pollinator decay&quot;, ylabel=&quot;Normalised debt&quot;,
+            title=&quot;Recovery debt (50% pulse)&quot;)
+
+png_figure(plot(p_r1, p_r2, p_r3, p_r4; layout=(2, 2), size=(860, 560)))</code></pre><p><img src="../02_mutualistic_dynamics_and_tipping_files/figure-commonmark/cell-10-output-1.png" alt/></p><h2 id="5.-Conservation-management-interventions"><a class="docs-heading-anchor" href="#5.-Conservation-management-interventions">5. Conservation management interventions</a><a id="5.-Conservation-management-interventions-1"></a><a class="docs-heading-anchor-permalink" href="#5.-Conservation-management-interventions" title="Permalink"></a></h2><p>Finally, we place the Mediterranean plant–pollinator network (<code>:weboflife_pollination</code>) under heavy agricultural pressure (<code>pollinator_decay = 0.55</code>) and evaluate five typed management options using the <code>EcologicalInterfaces</code> verbs (<code>apply_action</code>, <code>simulate</code>, <code>outcome</code>, and <code>evaluate_resilience</code>):</p><ol><li><code>no_intervention</code> (business-as-usual baseline).</li><li><code>PollinatorHabitatRestoration(; alpha_P_boost=0.18, alpha_A_boost=0.25, gamma_scale=1.18)</code>  — floral wildflower margins and nesting habitat enhancement.</li><li><code>PesticideReduction(; decay_reduction=0.30, handling_scale=0.85)</code> —  neonicotinoid phase-out reducing pollinator mortality and improving  foraging efficiency.</li><li><code>InvasiveSpeciesRemoval([&quot;Apis_mellifera&quot;]; removal_fraction=0.75, competition_reduction=0.25)</code>  — curbing managed honeybee super-competitor density to relieve  intraguild competition on wild bees.</li><li>Combined <code>NetworkManagementAction</code> pairing moderate habitat  restoration with pesticide reduction.</li></ol><pre><code class="language-julia hljs">stressed_wol = with_parameters(model, (; pollinator_decay=0.55, tspan=(0.0, 120.0)))
+
+combined_act = NetworkManagementAction(:integrated_stewardship,
+                                       m -&gt; apply_action(apply_action(m,
+                                                                      PollinatorHabitatRestoration(;
+                                                                                                   alpha_P_boost=0.12,
+                                                                                                   alpha_A_boost=0.18,
+                                                                                                   gamma_scale=1.12)),
+                                                         PesticideReduction(;
+                                                                            decay_reduction=0.20,
+                                                                            handling_scale=0.90)))
+
+actions = [(&quot;No intervention (BAU)&quot;, no_intervention),
+           (&quot;Habitat restoration&quot;,
+            PollinatorHabitatRestoration(; alpha_P_boost=0.18, alpha_A_boost=0.25,
+                                         gamma_scale=1.18)),
+           (&quot;Pesticide reduction&quot;,
+            PesticideReduction(; decay_reduction=0.30, handling_scale=0.85)),
+           (&quot;Competitor suppression&quot;,
+            InvasiveSpeciesRemoval([&quot;Apis_mellifera&quot;]; removal_fraction=0.75,
+                                   competition_reduction=0.25)),
+           (&quot;Integrated stewardship&quot;, combined_act)]
+
+mgmt_rows = Any[]
+poll_bios = Float64[]
+ret_rates = Float64[]
+debts = Float64[]
+
+for (label, act) in actions
+    m_a = apply_action(stressed_wol, act)
+    s_a = simulate(m_a)
+    o_a = outcome(m_a, s_a)
+    eq_a = mutualistic_equilibrium(m_a)
+    ar_a = evaluate_resilience(AsymptoticResilience(), m_a; eq=eq_a.u).value
+    rd_a = evaluate_resilience(RecoveryDebtResilience(; horizon=30.0, normalized=true),
+                               m_a; eq=eq_a.u, pulse_fraction=0.5).value
+    push!(poll_bios, o_a.pollinator_biomass)
+    push!(ret_rates, ar_a)
+    push!(debts, rd_a)
+    push!(mgmt_rows,
+          Any[label, o_a.plant_biomass, o_a.pollinator_biomass, o_a.persistence,
+              ar_a, rd_a])
+end
+md_table([&quot;management intervention&quot;, &quot;plant biomass&quot;, &quot;pollinator biomass&quot;,
+          &quot;persistence&quot;, &quot;asymptotic return&quot;, &quot;recovery debt&quot;],
+         mgmt_rows; digits=3)</code></pre><table><tr><th style="text-align: left">management intervention</th><th style="text-align: right">plant biomass</th><th style="text-align: right">pollinator biomass</th><th style="text-align: right">persistence</th><th style="text-align: right">asymptotic return</th><th style="text-align: right">recovery debt</th></tr><tr><td style="text-align: left">No intervention (BAU)</td><td style="text-align: right">5.983</td><td style="text-align: right">2.22</td><td style="text-align: right">0.864</td><td style="text-align: right">0.023</td><td style="text-align: right">0.071</td></tr><tr><td style="text-align: left">Habitat restoration</td><td style="text-align: right">9.746</td><td style="text-align: right">6.092</td><td style="text-align: right">1.0</td><td style="text-align: right">0.003</td><td style="text-align: right">0.038</td></tr><tr><td style="text-align: left">Pesticide reduction</td><td style="text-align: right">7.187</td><td style="text-align: right">4.918</td><td style="text-align: right">1.0</td><td style="text-align: right">0.022</td><td style="text-align: right">0.05</td></tr><tr><td style="text-align: left">Competitor suppression</td><td style="text-align: right">6.008</td><td style="text-align: right">2.282</td><td style="text-align: right">0.909</td><td style="text-align: right">0.015</td><td style="text-align: right">0.071</td></tr><tr><td style="text-align: left">Integrated stewardship</td><td style="text-align: right">9.328</td><td style="text-align: right">6.816</td><td style="text-align: right">1.0</td><td style="text-align: right">0.04</td><td style="text-align: right">0.037</td></tr></table><pre><code class="language-julia hljs">short_names = [&quot;BAU&quot;, &quot;Habitat&quot;, &quot;Pesticide&quot;, &quot;Competitor&quot;, &quot;Integrated&quot;]
+p_m1 = bar(short_names, poll_bios; color=[:gray55, :forestgreen, :steelblue, :darkorange,
+                                          :purple],
+           legend=false, ylabel=&quot;Final pollinator biomass&quot;,
+           title=&quot;Pollinator biomass by intervention&quot;, xrotation=18)
+p_m2 = bar(short_names, debts; color=[:gray55, :forestgreen, :steelblue, :darkorange,
+                                      :purple],
+           legend=false, ylabel=&quot;Normalised recovery debt&quot;,
+           title=&quot;Post-shock recovery debt (lower is better)&quot;, xrotation=18)
+
+png_figure(plot(p_m1, p_m2; layout=(1, 2), size=(860, 350)))</code></pre><p><img src="../02_mutualistic_dynamics_and_tipping_files/figure-commonmark/cell-12-output-1.png" alt/></p><p>Both <code>PollinatorHabitatRestoration</code> and <code>PesticideReduction</code> substantially outperform the stressed baseline — restoring pollinator biomass and slashing recovery debt — while the integrated stewardship portfolio achieves the strongest combined gains across biomass, return rate, and post-shock recovery.</p><p>In <a href="../03_kefi_multilayer_and_empirical_webs/">Tutorial 3</a>, we extend these dynamical and robustness analyses beyond two guilds into multi-interaction ecological networks combining trophic, facilitative, and competitive layers.</p></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../01_bipartite_structure_and_null_models/">« Bipartite network structure, specialisation, modularity, and null models</a><a class="docs-footer-nextpage" href="../03_kefi_multilayer_and_empirical_webs/">Empirical network loaders, Kéfi multilayer communities, and extinction cascades »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Wednesday 2 December 2026 20:55">Wednesday 2 December 2026</span>. Using Julia version 1.13.4.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>

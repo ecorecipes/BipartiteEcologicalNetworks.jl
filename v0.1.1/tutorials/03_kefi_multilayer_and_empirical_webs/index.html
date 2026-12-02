@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Empirical network loaders, Kéfi multilayer communities, and extinction cascades · BipartiteEcologicalNetworks.jl</title><meta name="title" content="Empirical network loaders, Kéfi multilayer communities, and extinction cascades · BipartiteEcologicalNetworks.jl"/><meta property="og:title" content="Empirical network loaders, Kéfi multilayer communities, and extinction cascades · BipartiteEcologicalNetworks.jl"/><meta property="twitter:title" content="Empirical network loaders, Kéfi multilayer communities, and extinction cascades · BipartiteEcologicalNetworks.jl"/><meta name="description" content="Documentation for BipartiteEcologicalNetworks.jl."/><meta property="og:description" content="Documentation for BipartiteEcologicalNetworks.jl."/><meta property="twitter:description" content="Documentation for BipartiteEcologicalNetworks.jl."/><meta property="og:url" content="https://ecorecipes.github.io/BipartiteEcologicalNetworks.jl/tutorials/03_kefi_multilayer_and_empirical_webs/"/><meta property="twitter:url" content="https://ecorecipes.github.io/BipartiteEcologicalNetworks.jl/tutorials/03_kefi_multilayer_and_empirical_webs/"/><link rel="canonical" href="https://ecorecipes.github.io/BipartiteEcologicalNetworks.jl/tutorials/03_kefi_multilayer_and_empirical_webs/"/><script data-outdated-warner src="../../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL="../.."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../../assets/documenter.js"></script><script src="../../search_index.js"></script><script src="../../siteinfo.js"></script><script src="../../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../../assets/themeswap.js"></script></head><body><div id="documenter"><nav class="docs-sidebar"><div class="docs-package-name"><span class="docs-autofit"><a href="../../">BipartiteEcologicalNetworks.jl</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../../">Home</a></li><li><a class="tocitem" href="../../guide/">User Guide</a></li><li><span class="tocitem">Tutorials</span><ul><li><a class="tocitem" href="../01_bipartite_structure_and_null_models/">Bipartite network structure, specialisation, modularity, and null models</a></li><li><a class="tocitem" href="../02_mutualistic_dynamics_and_tipping/">Saturating mutualistic dynamics, structural stability, tipping points, and management</a></li><li class="is-active"><a class="tocitem" href>Empirical network loaders, Kéfi multilayer communities, and extinction cascades</a><ul class="internal"><li><a class="tocitem" href="#About-this-tutorial"><span>About this tutorial</span></a></li><li><a class="tocitem" href="#1.-Empirical-network-ingestion-pipeline-(Web-of-Life,-Mangal,-GloBI)"><span>1. Empirical network ingestion pipeline (Web-of-Life, Mangal, GloBI)</span></a></li><li><a class="tocitem" href="#2.-Kéfi-Chilean-rocky-intertidal-3-layer-network"><span>2. Kéfi Chilean rocky-intertidal 3-layer network</span></a></li><li><a class="tocitem" href="#3.-Coupled-multilayer-ODE-simulation-and-layer-ablations"><span>3. Coupled multilayer ODE simulation and layer ablations</span></a></li><li><a class="tocitem" href="#4.-Topological-versus-dynamical-secondary-extinction-cascades"><span>4. Topological versus dynamical secondary extinction cascades</span></a></li></ul></li></ul></li><li><a class="tocitem" href="../../api/">API Reference</a></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li><a class="is-disabled">Tutorials</a></li><li class="is-active"><a href>Empirical network loaders, Kéfi multilayer communities, and extinction cascades</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Empirical network loaders, Kéfi multilayer communities, and extinction cascades</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/ecorecipes/BipartiteEcologicalNetworks.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/ecorecipes/BipartiteEcologicalNetworks.jl/blob/main/docs/src/tutorials/03_kefi_multilayer_and_empirical_webs.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Empirical-network-loaders,-Kéfi-multilayer-communities,-and-extinction-cascades"><a class="docs-heading-anchor" href="#Empirical-network-loaders,-Kéfi-multilayer-communities,-and-extinction-cascades">Empirical network loaders, Kéfi multilayer communities, and extinction cascades</a><a id="Empirical-network-loaders,-Kéfi-multilayer-communities,-and-extinction-cascades-1"></a><a class="docs-heading-anchor-permalink" href="#Empirical-network-loaders,-Kéfi-multilayer-communities,-and-extinction-cascades" title="Permalink"></a></h1><p>Simon Frost</p><ul><li><a href="#about-this-tutorial">About this tutorial</a></li><li><a href="#1-empirical-network-ingestion-pipeline-web-of-life-mangal-globi">1. Empirical network ingestion pipeline (Web-of-Life, Mangal, GloBI)</a></li><li><a href="#2-kéfi-chilean-rocky-intertidal-3-layer-network">2. Kéfi Chilean rocky-intertidal 3-layer network</a></li><li><a href="#3-coupled-multilayer-ode-simulation-and-layer-ablations">3. Coupled multilayer ODE simulation and layer ablations</a></li><li><a href="#4-topological-versus-dynamical-secondary-extinction-cascades">4. Topological versus dynamical secondary extinction cascades</a></li></ul><h2 id="About-this-tutorial"><a class="docs-heading-anchor" href="#About-this-tutorial">About this tutorial</a><a id="About-this-tutorial-1"></a><a class="docs-heading-anchor-permalink" href="#About-this-tutorial" title="Permalink"></a></h2><p>Real ecological communities rarely consist of a single interaction type: species feed on one another, compete for space, shelter neighbours from thermal stress, and pollinate or disperse mutualistic partners simultaneously (Kéfi et al. 2015, 2016). This tutorial covers the empirical data-ingestion and multilayer modelling toolkit in <code>BipartiteEcologicalNetworks.jl</code>:</p><ol><li>Parsing empirical ecological networks offline from Web-of-Life CSV  (<code>parse_weboflife_csv</code>), Mangal REST API v2 JSON  (<code>parse_mangal_json</code>), and GloBI TSV (<code>parse_globi_tsv</code>), plus  inspecting all bundled datasets (<code>bundled_network_names</code>,  <code>load_bundled_network</code>).</li><li>Analysing the 3-layer Kéfi-style Chilean rocky-intertidal network  (<code>:kefi_intertidal</code>, 14 species across <code>:trophic</code>, <code>:facilitative</code>,  and <code>:competitive</code> layers): <code>layer_connectance</code>,  <code>multilayer_connectance</code>, <code>multiplex_degree</code>,  <code>interlayer_degree_correlation</code>, <code>multilayer_overlap</code>,  <code>layer_participation_coefficient</code>, and <code>multilayer_centrality</code>.</li><li>Running coupled multilayer ODE simulations (<code>simulate_multilayer</code>)  with layer-ablation experiments and pluggable  <code>EcologicalInterfaces.evaluate_resilience</code> assessments.</li><li>Comparing topological versus dynamical <code>secondary_extinctions</code>  cascades and Burgos et al. (2007) robustness <span>$R$</span> across both  multilayer and bipartite communities.</li></ol><pre><code class="language-julia hljs">using BipartiteEcologicalNetworks
+using EcologicalInterfaces
+using Plots
+using Random
+using Statistics
+include(joinpath(&quot;..&quot;, &quot;_common.jl&quot;))</code></pre><h2 id="1.-Empirical-network-ingestion-pipeline-(Web-of-Life,-Mangal,-GloBI)"><a class="docs-heading-anchor" href="#1.-Empirical-network-ingestion-pipeline-(Web-of-Life,-Mangal,-GloBI)">1. Empirical network ingestion pipeline (Web-of-Life, Mangal, GloBI)</a><a id="1.-Empirical-network-ingestion-pipeline-(Web-of-Life,-Mangal,-GloBI)-1"></a><a class="docs-heading-anchor-permalink" href="#1.-Empirical-network-ingestion-pipeline-(Web-of-Life,-Mangal,-GloBI)" title="Permalink"></a></h2><p>All three empirical format parsers accept raw strings or <code>IO</code> streams offline (ideal for reproducible workflows and unit tests), while <code>load_*_network</code> reads local files and <code>fetch_*_network</code> queries live endpoints over stdlib <code>Downloads</code>.</p><p>We first demonstrate parsing compact inline payloads directly from Web-of-Life CSV, Mangal v2 JSON, and multi-interaction GloBI TSV:</p><pre><code class="language-julia hljs"># 1. Web-of-Life CSV matrix (auto-detects weighted vs binary)
+wol_csv = &quot;&quot;&quot;
+,Bombus_terrestris,Apis_mellifera,Syrphus_ribesii
+Trifolium_pratense,18,12,0
+Centaurea_nigra,14,9,6
+Leucanthemum_vulgare,4,8,11
+&quot;&quot;&quot;
+net_wol_inline = parse_weboflife_csv(wol_csv)
+
+# 2. Mangal REST API v2 JSON object
+mangal_json = &quot;&quot;&quot;
+{
+  &quot;id&quot;: 42,
+  &quot;name&quot;: &quot;chalk_grassland_demo&quot;,
+  &quot;nodes&quot;: [
+    {&quot;id&quot;: 1, &quot;original_name&quot;: &quot;Thymus polytrichus&quot;, &quot;guild&quot;: &quot;plants&quot;},
+    {&quot;id&quot;: 2, &quot;original_name&quot;: &quot;Scabiosa columbaria&quot;, &quot;guild&quot;: &quot;plants&quot;},
+    {&quot;id&quot;: 10, &quot;original_name&quot;: &quot;Bombus lapidarius&quot;, &quot;guild&quot;: &quot;pollinators&quot;},
+    {&quot;id&quot;: 11, &quot;original_name&quot;: &quot;Polyommatus coridon&quot;, &quot;guild&quot;: &quot;pollinators&quot;}
+  ],
+  &quot;interactions&quot;: [
+    {&quot;node_from&quot;: 10, &quot;node_to&quot;: 1, &quot;type&quot;: &quot;pollination&quot;, &quot;value&quot;: 15},
+    {&quot;node_from&quot;: 10, &quot;node_to&quot;: 2, &quot;type&quot;: &quot;pollination&quot;, &quot;value&quot;: 11},
+    {&quot;node_from&quot;: 11, &quot;node_to&quot;: 2, &quot;type&quot;: &quot;pollination&quot;, &quot;value&quot;: 9}
+  ]
+}
+&quot;&quot;&quot;
+net_mangal_inline = parse_mangal_json(mangal_json)
+
+# 3. GloBI TSV with multiple interaction types -&gt; auto-promotes to MultilayerEcologicalNetwork
+globi_tsv = &quot;&quot;&quot;
+sourceTaxonName\tinteractionTypeName\ttargetTaxonName\tweight
+Bombus terrestris\tpollinates\tTrifolium repens\t14
+Apis mellifera\tpollinates\tTrifolium repens\t11
+Misumena vatia\teats\tApis mellifera\t4
+Trifolium repens\tfacilitates\tFestuca rubra\t3
+&quot;&quot;&quot;
+net_globi_inline = parse_globi_tsv(globi_tsv)
+
+inline_rows = [Any[&quot;Web-of-Life CSV&quot;, string(typeof(net_wol_inline)),
+                   n_species(net_wol_inline), n_links(net_wol_inline),
+                   network_connectance(net_wol_inline)],
+               Any[&quot;Mangal v2 JSON&quot;, string(typeof(net_mangal_inline)),
+                   n_species(net_mangal_inline), n_links(net_mangal_inline),
+                   network_connectance(net_mangal_inline)],
+               Any[&quot;GloBI multi-type TSV&quot;, string(typeof(net_globi_inline)),
+                   n_species(net_globi_inline), n_links(net_globi_inline),
+                   network_connectance(net_globi_inline)]]
+md_table([&quot;inline source&quot;, &quot;parsed Julia type&quot;, &quot;species&quot;, &quot;links&quot;, &quot;connectance&quot;],
+         inline_rows; digits=3)</code></pre><table><tr><th style="text-align: left">inline source</th><th style="text-align: right">parsed Julia type</th><th style="text-align: right">species</th><th style="text-align: right">links</th><th style="text-align: right">connectance</th></tr><tr><td style="text-align: left">Web-of-Life CSV</td><td style="text-align: right">BipartiteEcologicalNetworks.WeightedBipartiteNetwork</td><td style="text-align: right">6</td><td style="text-align: right">8</td><td style="text-align: right">0.889</td></tr><tr><td style="text-align: left">Mangal v2 JSON</td><td style="text-align: right">BipartiteEcologicalNetworks.WeightedBipartiteNetwork</td><td style="text-align: right">4</td><td style="text-align: right">3</td><td style="text-align: right">0.75</td></tr><tr><td style="text-align: left">GloBI multi-type TSV</td><td style="text-align: right">BipartiteEcologicalNetworks.MultilayerEcologicalNetwork</td><td style="text-align: right">5</td><td style="text-align: right">6</td><td style="text-align: right">0.24</td></tr></table><p>Notice how <code>parse_globi_tsv</code> automatically recognises multiple interaction ontologies (<code>pollinates</code>, <code>eats</code>, <code>facilitates</code>) spanning a shared species pool and returns a <code>MultilayerEcologicalNetwork</code> with <code>:mutualistic</code>, <code>:trophic</code>, and <code>:facilitative</code> layers (<code>layer_names(net_globi_inline)</code> = <code>[:facilitative, :mutualistic, :trophic]</code>).</p><p>We can also inspect all five offline empirical fixtures bundled in the package:</p><pre><code class="language-julia hljs">bundled_rows = map(bundled_network_names()) do nm
+    obj = load_bundled_network(nm)
+    detail = obj isa MultilayerEcologicalNetwork ?
+             &quot;$(n_layers(obj)) layers ($(join(String.(layer_names(obj)), &quot;, &quot;)))&quot; :
+             &quot;$(n_rows(obj)) $(obj.row_guild) × $(n_cols(obj)) $(obj.col_guild)&quot;
+    return Any[nm, string(nameof(typeof(obj))), n_species(obj), n_links(obj),
+               network_connectance(obj), detail]
+end
+md_table([&quot;fixture name&quot;, &quot;type&quot;, &quot;species&quot;, &quot;links&quot;, &quot;connectance&quot;, &quot;structure&quot;],
+         bundled_rows; digits=3)</code></pre><table><tr><th style="text-align: left">fixture name</th><th style="text-align: right">type</th><th style="text-align: right">species</th><th style="text-align: right">links</th><th style="text-align: right">connectance</th><th style="text-align: right">structure</th></tr><tr><td style="text-align: left"><code>globi_interactions</code></td><td style="text-align: right">MultilayerEcologicalNetwork</td><td style="text-align: right">9</td><td style="text-align: right">23</td><td style="text-align: right">0.284</td><td style="text-align: right">4 layers (competitive, facilitative, mutualistic, trophic)</td></tr><tr><td style="text-align: left"><code>kefi_intertidal</code></td><td style="text-align: right">MultilayerEcologicalNetwork</td><td style="text-align: right">14</td><td style="text-align: right">42</td><td style="text-align: right">0.199</td><td style="text-align: right">3 layers (trophic, facilitative, competitive)</td></tr><tr><td style="text-align: left"><code>mangal_pollination</code></td><td style="text-align: right">WeightedBipartiteNetwork</td><td style="text-align: right">13</td><td style="text-align: right">20</td><td style="text-align: right">0.476</td><td style="text-align: right">6 plants × 7 pollinators</td></tr><tr><td style="text-align: left"><code>weboflife_pollination</code></td><td style="text-align: right">WeightedBipartiteNetwork</td><td style="text-align: right">22</td><td style="text-align: right">76</td><td style="text-align: right">0.633</td><td style="text-align: right">10 plants × 12 pollinators</td></tr><tr><td style="text-align: left"><code>weboflife_pollination_json</code></td><td style="text-align: right">WeightedBipartiteNetwork</td><td style="text-align: right">12</td><td style="text-align: right">16</td><td style="text-align: right">0.444</td><td style="text-align: right">6 plants × 6 pollinators</td></tr></table><h2 id="2.-Kéfi-Chilean-rocky-intertidal-3-layer-network"><a class="docs-heading-anchor" href="#2.-Kéfi-Chilean-rocky-intertidal-3-layer-network">2. Kéfi Chilean rocky-intertidal 3-layer network</a><a id="2.-Kéfi-Chilean-rocky-intertidal-3-layer-network-1"></a><a class="docs-heading-anchor-permalink" href="#2.-Kéfi-Chilean-rocky-intertidal-3-layer-network" title="Permalink"></a></h2><p>The bundled <code>:kefi_intertidal</code> fixture represents a 14-species rocky-intertidal community inspired by Kéfi et al. (2015, 2016), combining:</p><ul><li><strong><code>:trophic</code></strong> (22 directed feeding links: herbivorous limpets, chitons, and snails on macroalgae; whelks, crabs, and sea stars on mussels, barnacles, and grazers).</li><li><strong><code>:facilitative</code></strong> (10 directed non-trophic refuge and habitat-modification links, driven primarily by the mussel bed <em>Perumytilus purpuratus</em> and kelp <em>Lessonia nigrescens</em>).</li><li><strong><code>:competitive</code></strong> (10 directed space-competition and algal-whiplash links among sessile algae, barnacles, and mussels).</li></ul><pre><code class="language-julia hljs">kefi = load_bundled_network(:kefi_intertidal)
+
+lc = layer_connectance(kefi)
+ov = multilayer_overlap(kefi)
+ic_sp = interlayer_degree_correlation(kefi; method=:spearman)
+ic_pe = interlayer_degree_correlation(kefi; method=:pearson)
+
+layer_rows = [Any[l.name, l.kind, count(&gt;(0.0), l.matrix), lc[l.name],
+                  mean(multiplex_degree(kefi).by_layer[l.name])] for l in kefi.layers]
+push!(layer_rows,
+      Any[:aggregate, :union, count(&gt;(0.0), sum(l.matrix for l in kefi.layers)),
+          multilayer_connectance(kefi; mode=:aggregate),
+          mean(multiplex_degree(kefi).overlapping)])
+md_table([&quot;layer&quot;, &quot;kind&quot;, &quot;links&quot;, &quot;connectance&quot;, &quot;mean degree&quot;], layer_rows; digits=3)</code></pre><table><tr><th style="text-align: left">layer</th><th style="text-align: right">kind</th><th style="text-align: right">links</th><th style="text-align: right">connectance</th><th style="text-align: right">mean degree</th></tr><tr><td style="text-align: left"><code>trophic</code></td><td style="text-align: right"><code>trophic</code></td><td style="text-align: right">22</td><td style="text-align: right">0.112</td><td style="text-align: right">3.143</td></tr><tr><td style="text-align: left"><code>facilitative</code></td><td style="text-align: right"><code>facilitative</code></td><td style="text-align: right">10</td><td style="text-align: right">0.051</td><td style="text-align: right">1.429</td></tr><tr><td style="text-align: left"><code>competitive</code></td><td style="text-align: right"><code>competitive</code></td><td style="text-align: right">10</td><td style="text-align: right">0.051</td><td style="text-align: right">1.429</td></tr><tr><td style="text-align: left"><code>aggregate</code></td><td style="text-align: right"><code>union</code></td><td style="text-align: right">39</td><td style="text-align: right">0.199</td><td style="text-align: right">5.571</td></tr></table><p>We next inspect interlayer overlap and Spearman/Pearson degree correlations across layer pairs:</p><pre><code class="language-julia hljs">lnames = layer_names(kefi)
+pair_rows = Any[]
+for a in 1:(length(lnames) - 1), b in (a + 1):length(lnames)
+    la, lb = lnames[a], lnames[b]
+    push!(pair_rows,
+          Any[&quot;$la – $lb&quot;, ov.pairwise_overlap[a, b],
+              multilayer_overlap(kefi; layer1=la, layer2=lb, undirected=true),
+              ic_sp.matrix[a, b], ic_pe.matrix[a, b]])
+end
+md_table([&quot;layer pair&quot;, &quot;directed Jaccard overlap&quot;, &quot;undirected overlap&quot;,
+          &quot;Spearman r_deg&quot;, &quot;Pearson r_deg&quot;], pair_rows; digits=3)</code></pre><table><tr><th style="text-align: left">layer pair</th><th style="text-align: right">directed Jaccard overlap</th><th style="text-align: right">undirected overlap</th><th style="text-align: right">Spearman r_deg</th><th style="text-align: right">Pearson r_deg</th></tr><tr><td style="text-align: left">trophic – facilitative</td><td style="text-align: right">0.103</td><td style="text-align: right">0.103</td><td style="text-align: right">-0.314</td><td style="text-align: right">-0.281</td></tr><tr><td style="text-align: left">trophic – competitive</td><td style="text-align: right">0.0</td><td style="text-align: right">0.0</td><td style="text-align: right">-0.485</td><td style="text-align: right">-0.405</td></tr><tr><td style="text-align: left">facilitative – competitive</td><td style="text-align: right">0.0</td><td style="text-align: right">0.059</td><td style="text-align: right">0.119</td><td style="text-align: right">0.287</td></tr></table><p>Global directed edge overlap across layers is low (0.077), showing that feeding, facilitation, and space competition link mostly <em>distinct</em> pairs of species. Moreover, degree correlations are negative between <code>:trophic</code> and non-trophic layers (because mobile predators and grazers have high trophic degree but little or no sessile space competition) and positive between <code>:facilitative</code> and <code>:competitive</code> layers (because sessile foundation species both compete for rock space and shelter neighbours).</p><p>Computing Battiston et al. (2014) multiplex participation <span>$P_i \in [0, 1]$</span> and De Domenico et al. (2015) supra-adjacency versatility centrality ranks the ecosystem engineers and keystone predators of the intertidal web:</p><pre><code class="language-julia hljs">md = multiplex_degree(kefi)
+part = layer_participation_coefficient(kefi)
+vers = multilayer_centrality(kefi; method=:versatility)
+deg_c = multilayer_centrality(kefi; method=:degree)
+
+ord_sp = sortperm(vers; rev=true)
+sp_rows = [Any[kefi.species[i], md.by_layer[:trophic][i], md.by_layer[:facilitative][i],
+               md.by_layer[:competitive][i], md.total[i], part[i], vers[i], deg_c[i]]
+           for i in ord_sp]
+md_table([&quot;species&quot;, &quot;k_troph&quot;, &quot;k_facil&quot;, &quot;k_comp&quot;, &quot;k_total&quot;, &quot;participation P_i&quot;,
+          &quot;versatility&quot;, &quot;degree cent.&quot;], sp_rows; digits=3)</code></pre><table><tr><th style="text-align: left">species</th><th style="text-align: right">k_troph</th><th style="text-align: right">k_facil</th><th style="text-align: right">k_comp</th><th style="text-align: right">k_total</th><th style="text-align: right">participation P_i</th><th style="text-align: right">versatility</th><th style="text-align: right">degree cent.</th></tr><tr><td style="text-align: left">Perumytilus_purpuratus</td><td style="text-align: right">3</td><td style="text-align: right">5</td><td style="text-align: right">3</td><td style="text-align: right">11</td><td style="text-align: right">0.967</td><td style="text-align: right">0.09</td><td style="text-align: right">0.131</td></tr><tr><td style="text-align: left">Lessonia_nigrescens</td><td style="text-align: right">2</td><td style="text-align: right">4</td><td style="text-align: right">3</td><td style="text-align: right">9</td><td style="text-align: right">0.963</td><td style="text-align: right">0.078</td><td style="text-align: right">0.107</td></tr><tr><td style="text-align: left">Jehlius_cirratus</td><td style="text-align: right">3</td><td style="text-align: right">2</td><td style="text-align: right">4</td><td style="text-align: right">9</td><td style="text-align: right">0.963</td><td style="text-align: right">0.077</td><td style="text-align: right">0.107</td></tr><tr><td style="text-align: left">Ulva_rigida</td><td style="text-align: right">3</td><td style="text-align: right">0</td><td style="text-align: right">4</td><td style="text-align: right">7</td><td style="text-align: right">0.735</td><td style="text-align: right">0.074</td><td style="text-align: right">0.083</td></tr><tr><td style="text-align: left">Heliaster_helianthus</td><td style="text-align: right">6</td><td style="text-align: right">0</td><td style="text-align: right">0</td><td style="text-align: right">6</td><td style="text-align: right">0.0</td><td style="text-align: right">0.073</td><td style="text-align: right">0.071</td></tr><tr><td style="text-align: left">Mazzaella_laminarioides</td><td style="text-align: right">3</td><td style="text-align: right">1</td><td style="text-align: right">3</td><td style="text-align: right">7</td><td style="text-align: right">0.918</td><td style="text-align: right">0.071</td><td style="text-align: right">0.083</td></tr><tr><td style="text-align: left">Tegula_atra</td><td style="text-align: right">4</td><td style="text-align: right">1</td><td style="text-align: right">0</td><td style="text-align: right">5</td><td style="text-align: right">0.48</td><td style="text-align: right">0.069</td><td style="text-align: right">0.06</td></tr><tr><td style="text-align: left">Fissurella_crassa</td><td style="text-align: right">4</td><td style="text-align: right">1</td><td style="text-align: right">0</td><td style="text-align: right">5</td><td style="text-align: right">0.48</td><td style="text-align: right">0.069</td><td style="text-align: right">0.06</td></tr><tr><td style="text-align: left">Concholepas_concholepas</td><td style="text-align: right">4</td><td style="text-align: right">1</td><td style="text-align: right">0</td><td style="text-align: right">5</td><td style="text-align: right">0.48</td><td style="text-align: right">0.068</td><td style="text-align: right">0.06</td></tr><tr><td style="text-align: left">Acanthocyclus_gayi</td><td style="text-align: right">4</td><td style="text-align: right">1</td><td style="text-align: right">0</td><td style="text-align: right">5</td><td style="text-align: right">0.48</td><td style="text-align: right">0.067</td><td style="text-align: right">0.06</td></tr><tr><td style="text-align: left">Chiton_granosis</td><td style="text-align: right">3</td><td style="text-align: right">1</td><td style="text-align: right">0</td><td style="text-align: right">4</td><td style="text-align: right">0.562</td><td style="text-align: right">0.067</td><td style="text-align: right">0.048</td></tr><tr><td style="text-align: left">Scurria_zebrina</td><td style="text-align: right">3</td><td style="text-align: right">1</td><td style="text-align: right">0</td><td style="text-align: right">4</td><td style="text-align: right">0.562</td><td style="text-align: right">0.066</td><td style="text-align: right">0.048</td></tr><tr><td style="text-align: left">Lithothamnion_sp</td><td style="text-align: right">1</td><td style="text-align: right">2</td><td style="text-align: right">0</td><td style="text-align: right">3</td><td style="text-align: right">0.667</td><td style="text-align: right">0.065</td><td style="text-align: right">0.036</td></tr><tr><td style="text-align: left">Notochthamalus_scabrosus</td><td style="text-align: right">1</td><td style="text-align: right">0</td><td style="text-align: right">3</td><td style="text-align: right">4</td><td style="text-align: right">0.562</td><td style="text-align: right">0.064</td><td style="text-align: right">0.048</td></tr></table><p><em>Perumytilus purpuratus</em> (the bed-forming mussel), <em>Lessonia nigrescens</em> (bull kelp), and <em>Jehlius cirratus</em> (barnacle) stand out simultaneously with the highest participation coefficients (<span>$P_i &gt; 0.85$</span>) and highest multilayer versatility — whereas the apex sea star <em>Heliaster helianthus</em> has high trophic degree (<span>$k_{\text{troph}} = 6$</span>) yet zero participation (<span>$P_i = 0.0$</span>) because it interacts exclusively in the trophic layer:</p><pre><code class="language-julia hljs">short_sp = [split(s, &#39;_&#39;)[1][1:min(8, end)] for s in kefi.species]
+k_t = md.by_layer[:trophic][ord_sp]
+k_f = md.by_layer[:facilitative][ord_sp]
+k_c = md.by_layer[:competitive][ord_sp]
+
+p_ml1 = bar(1:n_species(kefi), k_t; color=:steelblue, label=&quot;Trophic&quot;,
+            xticks=(1:n_species(kefi), short_sp[ord_sp]), xrotation=40, tickfontsize=7,
+            ylabel=&quot;Layer degree&quot;, title=&quot;Multiplex degree profile (ranked by versatility)&quot;,
+            legend=:topright)
+bar!(p_ml1, 1:n_species(kefi), k_t .+ k_f; fillrange=k_t, color=:forestgreen,
+     label=&quot;Facilitative&quot;)
+bar!(p_ml1, 1:n_species(kefi), k_t .+ k_f .+ k_c; fillrange=k_t .+ k_f, color=:firebrick,
+     label=&quot;Competitive&quot;)
+
+p_ml2 = scatter(part, vers; markersize=4 .+ 0.7 .* md.total, color=:steelblue, alpha=0.85,
+                xlabel=&quot;Multiplex participation coefficient (P_i)&quot;,
+                ylabel=&quot;Supra-adjacency versatility centrality&quot;,
+                title=&quot;Engineers vs single-layer specialists&quot;,
+                legend=false, xlims=(-0.08, 1.08), ylims=(0.062, 0.094))
+label_specs = [(&quot;Perumytilus_purpuratus&quot;, &quot;Perumytilus&quot;, -0.05, 0.0005, :right, :gray20),
+               (&quot;Lessonia_nigrescens&quot;, &quot;Lessonia&quot;, -0.05, 0.0022, :right, :gray20),
+               (&quot;Jehlius_cirratus&quot;, &quot;Jehlius&quot;, -0.05, -0.0020, :right, :gray20),
+               (&quot;Ulva_rigida&quot;, &quot;Ulva&quot;, 0.0, 0.0025, :center, :gray20),
+               (&quot;Heliaster_helianthus&quot;, &quot;Heliaster&quot;, 0.04, 0.0005, :left, :firebrick)]
+for (sp_name, lbl, dx, dy, align, col) in label_specs
+    idx = findfirst(==(sp_name), kefi.species)
+    annotate!(p_ml2, part[idx] + dx, vers[idx] + dy, Plots.text(lbl, 8, align, col))
+end
+
+png_figure(plot(p_ml1, p_ml2; layout=(1, 2), size=(900, 380)))</code></pre><p><img src="../03_kefi_multilayer_and_empirical_webs_files/figure-commonmark/cell-8-output-1.png" alt/></p><h2 id="3.-Coupled-multilayer-ODE-simulation-and-layer-ablations"><a class="docs-heading-anchor" href="#3.-Coupled-multilayer-ODE-simulation-and-layer-ablations">3. Coupled multilayer ODE simulation and layer ablations</a><a id="3.-Coupled-multilayer-ODE-simulation-and-layer-ablations-1"></a><a class="docs-heading-anchor-permalink" href="#3.-Coupled-multilayer-ODE-simulation-and-layer-ablations" title="Permalink"></a></h2><p><code>simulate_multilayer</code> integrates coupled Holling-II trophic predation, saturating non-trophic facilitation, and competitive inhibition simultaneously across all layers of <code>kefi</code>. To isolate the dynamical role of non-trophic interactions, we compare three scenarios wrapped as <code>MultilayerScenarioProblem</code> instances:</p><ol><li><strong>Full 3-layer web</strong> (<code>trophic = 1.0</code>, <code>facilitative = 1.0</code>,  <code>competitive = 1.0</code>).</li><li><strong>Trophic + competitive only</strong> (facilitation removed:  <code>facilitative = 0.0</code>).</li><li><strong>Trophic only</strong> (both non-trophic layers removed:  <code>facilitative = 0.0</code>, <code>competitive = 0.0</code>).</li></ol><pre><code class="language-julia hljs">p_base = MultilayerODEParams(kefi; r_basal=1.1, r_consumer=-0.08, self_regulation=1.0,
+                             trophic_efficiency=0.50, trophic_handling=0.15,
+                             facilitation_handling=0.20)
+prob_full = MultilayerScenarioProblem(kefi, p_base; tspan=(0.0, 150.0))
+prob_nofac = with_parameters(prob_full,
+                             (; layer_weights=Dict(:facilitative =&gt; 0.0)))
+prob_troph = with_parameters(prob_full,
+                             (; layer_weights=Dict(:facilitative =&gt; 0.0,
+                                                   :competitive =&gt; 0.0)))
+
+scenarios = [(&quot;Full 3-layer community&quot;, prob_full),
+             (&quot;No facilitation (trophic + comp)&quot;, prob_nofac),
+             (&quot;Trophic layer only&quot;, prob_troph)]
+
+sim_map = Dict{String,MultilayerSimulation}()
+scen_rows = Any[]
+for (label, prob) in scenarios
+    s = simulate(prob)
+    sim_map[label] = s
+    o = outcome(prob, s)
+    ar = evaluate_resilience(AsymptoticResilience(), prob; eq=s.final_state).value
+    tr = evaluate_resilience(TransientReactivity(), prob; eq=s.final_state).value
+    rd = evaluate_resilience(RecoveryDebtResilience(; horizon=30.0, normalized=true),
+                             prob; eq=s.final_state, pulse_fraction=0.5).value
+    push!(scen_rows, Any[label, o.total_biomass, o.richness, o.persistence, ar, tr, rd])
+end
+md_table([&quot;multilayer scenario&quot;, &quot;total biomass&quot;, &quot;richness&quot;, &quot;persistence&quot;,
+          &quot;asymptotic return&quot;, &quot;reactivity&quot;, &quot;recovery debt&quot;],
+         scen_rows; digits=3)</code></pre><table><tr><th style="text-align: left">multilayer scenario</th><th style="text-align: right">total biomass</th><th style="text-align: right">richness</th><th style="text-align: right">persistence</th><th style="text-align: right">asymptotic return</th><th style="text-align: right">reactivity</th><th style="text-align: right">recovery debt</th></tr><tr><td style="text-align: left">Full 3-layer community</td><td style="text-align: right">7.422</td><td style="text-align: right">14.0</td><td style="text-align: right">1.0</td><td style="text-align: right">0.286</td><td style="text-align: right">-0.179</td><td style="text-align: right">0.029</td></tr><tr><td style="text-align: left">No facilitation (trophic + comp)</td><td style="text-align: right">6.325</td><td style="text-align: right">14.0</td><td style="text-align: right">1.0</td><td style="text-align: right">0.08</td><td style="text-align: right">-0.034</td><td style="text-align: right">0.032</td></tr><tr><td style="text-align: left">Trophic layer only</td><td style="text-align: right">8.152</td><td style="text-align: right">14.0</td><td style="text-align: right">1.0</td><td style="text-align: right">0.075</td><td style="text-align: right">-0.027</td><td style="text-align: right">0.027</td></tr></table><p>Removing non-trophic facilitation substantially reduces total standing biomass and slows asymptotic return rate — whereas removing space competition artificially inflates basal biomass — confirming Kéfi et al.’s (2016) finding that food-web-only models misestimate both community biomass and dynamical stability when non-trophic interactions are omitted:</p><pre><code class="language-julia hljs">s_full = sim_map[&quot;Full 3-layer community&quot;]
+s_nofac = sim_map[&quot;No facilitation (trophic + comp)&quot;]
+s_troph = sim_map[&quot;Trophic layer only&quot;]
+
+p_ode1 = plot(s_full.t, vec(sum(s_full.u; dims=1)); color=:steelblue, linewidth=2.4,
+              label=&quot;Full 3-layer&quot;, xlabel=&quot;Time&quot;, ylabel=&quot;Total community biomass&quot;,
+              title=&quot;Multilayer total biomass trajectories&quot;, legend=:bottomright)
+plot!(p_ode1, s_nofac.t, vec(sum(s_nofac.u; dims=1)); color=:firebrick, linestyle=:dash,
+      linewidth=2.2, label=&quot;No facilitation&quot;)
+plot!(p_ode1, s_troph.t, vec(sum(s_troph.u; dims=1)); color=:darkorange, linestyle=:dot,
+      linewidth=2.2, label=&quot;Trophic only&quot;)
+
+bio_diff = s_full.final_state .- s_nofac.final_state
+bar_cols = [d &gt;= 0 ? :forestgreen : :firebrick for d in bio_diff]
+p_ode2 = bar(1:n_species(kefi), bio_diff; color=bar_cols, legend=false,
+             xticks=(1:n_species(kefi), short_sp), xrotation=40, tickfontsize=7,
+             ylabel=&quot;Biomass gain from facilitation&quot;,
+             title=&quot;Per-species effect of non-trophic facilitation&quot;)
+hline!(p_ode2, [0.0]; color=:black, linewidth=1)
+
+png_figure(plot(p_ode1, p_ode2; layout=(1, 2), size=(900, 360)))</code></pre><p><img src="../03_kefi_multilayer_and_empirical_webs_files/figure-commonmark/cell-10-output-1.png" alt/></p><h2 id="4.-Topological-versus-dynamical-secondary-extinction-cascades"><a class="docs-heading-anchor" href="#4.-Topological-versus-dynamical-secondary-extinction-cascades">4. Topological versus dynamical secondary extinction cascades</a><a id="4.-Topological-versus-dynamical-secondary-extinction-cascades-1"></a><a class="docs-heading-anchor-permalink" href="#4.-Topological-versus-dynamical-secondary-extinction-cascades" title="Permalink"></a></h2><p><code>secondary_extinctions</code> quantifies network robustness <span>$R \in [0, 1]$</span> (the area under the secondary-extinction survival curve; Burgos et al. 2007) under both topological dependency rules and full ODE dynamics.</p><p>On <code>:kefi_intertidal</code>, we compare three topological removal rules (<code>:most_connected</code> targeted hubs, <code>:least_connected</code>, and <code>:random</code> averaged over 20 replicates) for trophic-only obligate dependencies (<code>obligate_layers=[:trophic]</code>) versus dual trophic-plus-facilitative obligate dependencies (<code>obligate_layers=[:trophic, :facilitative]</code>), alongside full coupled ODE dynamical extinctions (<code>mode=:dynamical</code>):</p><pre><code class="language-julia hljs">c_top_hi = secondary_extinctions(kefi; strategy=:most_connected, mode=:topological,
+                                 obligate_layers=[:trophic])
+c_top_lo = secondary_extinctions(kefi; strategy=:least_connected, mode=:topological,
+                                 obligate_layers=[:trophic])
+c_top_dual = secondary_extinctions(kefi; strategy=:most_connected, mode=:topological,
+                                   obligate_layers=[:trophic, :facilitative])
+c_dyn_hi = secondary_extinctions(kefi; strategy=:most_connected, mode=:dynamical,
+                                 params=p_base, tspan=(0.0, 100.0),
+                                 extinction_threshold=1e-3)
+
+rand_robs = [secondary_extinctions(kefi; strategy=:random, mode=:topological,
+                                   obligate_layers=[:trophic], rng=Xoshiro(700 + k)).robustness
+             for k in 1:20]
+
+casc_rows = [Any[&quot;Topological (trophic obligate), most connected&quot;,
+                 c_top_hi.total_secondary, c_top_hi.robustness],
+             Any[&quot;Topological (trophic + facil obligate), most connected&quot;,
+                 c_top_dual.total_secondary, c_top_dual.robustness],
+             Any[&quot;Topological (trophic obligate), least connected&quot;,
+                 c_top_lo.total_secondary, c_top_lo.robustness],
+             Any[&quot;Topological (trophic obligate), random (20 reps)&quot;,
+                 &quot;-&quot;, mean(rand_robs)],
+             Any[&quot;Dynamical ODE (full 3-layer), most connected&quot;,
+                 c_dyn_hi.total_secondary, c_dyn_hi.robustness]]
+md_table([&quot;Kéfi intertidal cascade regime&quot;, &quot;secondary extinctions&quot;, &quot;robustness R&quot;],
+         casc_rows; digits=3)</code></pre><table><tr><th style="text-align: left">Kéfi intertidal cascade regime</th><th style="text-align: right">secondary extinctions</th><th style="text-align: right">robustness R</th></tr><tr><td style="text-align: left">Topological (trophic obligate), most connected</td><td style="text-align: right">4</td><td style="text-align: right">0.413</td></tr><tr><td style="text-align: left">Topological (trophic + facil obligate), most connected</td><td style="text-align: right">7</td><td style="text-align: right">0.23</td></tr><tr><td style="text-align: left">Topological (trophic obligate), least connected</td><td style="text-align: right">0</td><td style="text-align: right">0.5</td></tr><tr><td style="text-align: left">Topological (trophic obligate), random (20 reps)</td><td style="text-align: right">-</td><td style="text-align: right">0.471</td></tr><tr><td style="text-align: left">Dynamical ODE (full 3-layer), most connected</td><td style="text-align: right">5</td><td style="text-align: right">0.388</td></tr></table><p>We also contrast topological versus dynamical secondary extinctions on the Mediterranean plant–pollinator network (<code>:weboflife_pollination</code>), where removing generalist plants first triggers far steeper pollinator loss than removing specialist plants first:</p><pre><code class="language-julia hljs">wol = load_bundled_network(:weboflife_pollination)
+wol_hi = secondary_extinctions(wol; remove_guild=:rows, strategy=:most_connected)
+wol_lo = secondary_extinctions(wol; remove_guild=:rows, strategy=:least_connected)
+wol_rand = mean(secondary_extinctions(wol; remove_guild=:rows, strategy=:random,
+                                      rng=Xoshiro(800 + k)).robustness for k in 1:30)
+
+m_wol_casc = MutualisticModel(wol; alpha_P=0.25, alpha_A=-0.05, beta_intra=1.0,
+                              beta_inter=0.05, gamma0=0.45, delta=0.5, h=0.25,
+                              tspan=(0.0, 100.0))
+wol_dyn = secondary_extinctions(m_wol_casc; strategy=:most_connected, tspan=(0.0, 100.0),
+                                extinction_threshold=1e-3)
+
+bip_rows = [Any[&quot;Bipartite topological (most-connected plants)&quot;, wol_hi.total_secondary,
+                wol_hi.robustness],
+            Any[&quot;Bipartite topological (least-connected plants)&quot;, wol_lo.total_secondary,
+                wol_lo.robustness],
+            Any[&quot;Bipartite topological (random plants, 30 reps)&quot;, &quot;-&quot;, wol_rand],
+            Any[&quot;Mutualistic ODE dynamical (most-connected species)&quot;,
+                wol_dyn.total_secondary, wol_dyn.robustness]]
+md_table([&quot;Mediterranean pollination cascade regime&quot;, &quot;secondary extinctions&quot;,
+          &quot;robustness R&quot;], bip_rows; digits=3)</code></pre><table><tr><th style="text-align: left">Mediterranean pollination cascade regime</th><th style="text-align: right">secondary extinctions</th><th style="text-align: right">robustness R</th></tr><tr><td style="text-align: left">Bipartite topological (most-connected plants)</td><td style="text-align: right">12</td><td style="text-align: right">0.675</td></tr><tr><td style="text-align: left">Bipartite topological (least-connected plants)</td><td style="text-align: right">12</td><td style="text-align: right">0.95</td></tr><tr><td style="text-align: left">Bipartite topological (random plants, 30 reps)</td><td style="text-align: right">-</td><td style="text-align: right">0.872</td></tr><tr><td style="text-align: left">Mutualistic ODE dynamical (most-connected species)</td><td style="text-align: right">6</td><td style="text-align: right">0.314</td></tr></table><p>Plotting the Burgos et al. (2007) survival curves for both systems highlights two core ecological lessons: (i) including obligate non-trophic facilitation substantially lowers topological robustness when foundation species are lost first, and (ii) dynamical ODE cascades differ qualitatively from pure link-loss graphs because competitive release and saturating benefits can either buffer or accelerate secondary extinctions:</p><pre><code class="language-julia hljs">frac_kefi = collect(0:n_species(kefi)) ./ n_species(kefi)
+p_c1 = plot(frac_kefi, c_top_hi.surviving_fraction; color=:firebrick, linewidth=2.2,
+            label=&quot;Topological (trophic, hubs)&quot;, xlabel=&quot;Fraction of species removed&quot;,
+            ylabel=&quot;Surviving community fraction&quot;,
+            title=&quot;Kéfi intertidal robustness curves&quot;, legend=:topright)
+plot!(p_c1, frac_kefi, c_top_dual.surviving_fraction; color=:purple, linestyle=:dash,
+      linewidth=2.2, label=&quot;Topological (trophic + facil, hubs)&quot;)
+plot!(p_c1, frac_kefi, c_top_lo.surviving_fraction; color=:forestgreen, linestyle=:dot,
+      linewidth=2.2, label=&quot;Topological (trophic, specialists)&quot;)
+plot!(p_c1, frac_kefi, c_dyn_hi.surviving_fraction; color=:steelblue, linewidth=2.4,
+      label=&quot;Dynamical ODE (full 3-layer, hubs)&quot;)
+
+frac_wol = collect(0:n_rows(wol)) ./ n_rows(wol)
+frac_wol_all = collect(0:n_species(wol)) ./ n_species(wol)
+p_c2 = plot(frac_wol, wol_hi.surviving_fraction; color=:firebrick, linewidth=2.2,
+            label=&quot;Topological (hub plants first)&quot;,
+            xlabel=&quot;Fraction of targeted guild removed&quot;,
+            ylabel=&quot;Surviving partner / community fraction&quot;,
+            title=&quot;Mediterranean pollination robustness curves&quot;, legend=:bottomleft)
+plot!(p_c2, frac_wol, wol_lo.surviving_fraction; color=:forestgreen, linestyle=:dash,
+      linewidth=2.2, label=&quot;Topological (specialist plants first)&quot;)
+plot!(p_c2, frac_wol_all, wol_dyn.surviving_fraction; color=:steelblue, linewidth=2.4,
+      label=&quot;Dynamical mutualistic ODE (hubs first)&quot;)
+
+png_figure(plot(p_c1, p_c2; layout=(1, 2), size=(900, 360)))</code></pre><p><img src="../03_kefi_multilayer_and_empirical_webs_files/figure-commonmark/cell-13-output-1.png" alt/></p><p>See <a href="../01_bipartite_structure_and_null_models/">Tutorial 1</a> for bipartite nestedness, specialisation, modularity, and null models, and <a href="../02_mutualistic_dynamics_and_tipping/">Tutorial 2</a> for saturating mutualistic stability, hysteresis, and conservation actions.</p></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../02_mutualistic_dynamics_and_tipping/">« Saturating mutualistic dynamics, structural stability, tipping points, and management</a><a class="docs-footer-nextpage" href="../../api/">API Reference »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Wednesday 2 December 2026 20:55">Wednesday 2 December 2026</span>. Using Julia version 1.13.4.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
