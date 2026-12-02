@@ -1,7 +1,9 @@
 # Core data structures and structural helpers for bipartite and multilayer ecological networks.
 
-const _VALID_LAYER_KINDS = (:trophic, :mutualistic, :facilitative, :antagonistic,
-                            :competitive, :other)
+const _VALID_LAYER_KINDS = (
+    :trophic, :mutualistic, :facilitative, :antagonistic,
+    :competitive, :other,
+)
 
 """
     AbstractBipartiteNetwork
@@ -19,8 +21,12 @@ end
 function _validate_labels(labels, expected::Int, param::Symbol)
     vec_str = String[String(x) for x in labels]
     length(vec_str) == expected ||
-        throw(NetworkDomainError(param, length(vec_str),
-                                 "expected $expected labels, got $(length(vec_str))"))
+        throw(
+        NetworkDomainError(
+            param, length(vec_str),
+            "expected $expected labels, got $(length(vec_str))"
+        )
+    )
     length(unique(vec_str)) == expected ||
         throw(NetworkDomainError(param, vec_str, "species labels must be unique"))
     return vec_str
@@ -34,15 +40,19 @@ function _validate_nonneg_matrix(W::AbstractMatrix{<:Real}, param::Symbol)
     @inbounds for j in 1:C, i in 1:R
         val = Float64(W[i, j])
         (isfinite(val) && val >= 0.0) ||
-            throw(NetworkDomainError(param, val,
-                                     "matrix entry ($i, $j) must be finite and >= 0"))
+            throw(
+            NetworkDomainError(
+                param, val,
+                "matrix entry ($i, $j) must be finite and >= 0"
+            )
+        )
         M[i, j] = val
     end
     return M
 end
 
 function _copy_metadata(meta::AbstractDict)
-    out = Dict{Symbol,Any}()
+    out = Dict{Symbol, Any}()
     for (k, v) in pairs(meta)
         out[Symbol(k)] = v
     end
@@ -68,38 +78,50 @@ struct BipartiteNetwork <: AbstractBipartiteNetwork
     col_species::Vector{String}
     row_guild::Symbol
     col_guild::Symbol
-    metadata::Dict{Symbol,Any}
-    function BipartiteNetwork(incidence::BitMatrix, row_species::Vector{String},
-                              col_species::Vector{String}, row_guild::Symbol,
-                              col_guild::Symbol, metadata::Dict{Symbol,Any})
+    metadata::Dict{Symbol, Any}
+    function BipartiteNetwork(
+            incidence::BitMatrix, row_species::Vector{String},
+            col_species::Vector{String}, row_guild::Symbol,
+            col_guild::Symbol, metadata::Dict{Symbol, Any}
+        )
         R, C = size(incidence)
         (R > 0 && C > 0) ||
-            throw(NetworkDomainError(:incidence, size(incidence),
-                                     "incidence matrix must be non-empty"))
+            throw(
+            NetworkDomainError(
+                :incidence, size(incidence),
+                "incidence matrix must be non-empty"
+            )
+        )
         rs = _validate_labels(row_species, R, :row_species)
         cs = _validate_labels(col_species, C, :col_species)
         return new(copy(incidence), rs, cs, row_guild, col_guild, copy(metadata))
     end
 end
 
-function BipartiteNetwork(M::AbstractMatrix{Bool}; row_species=nothing, col_species=nothing,
-                          row_guild::Symbol=:plants, col_guild::Symbol=:pollinators,
-                          metadata::AbstractDict=Dict{Symbol,Any}())
+function BipartiteNetwork(
+        M::AbstractMatrix{Bool}; row_species = nothing, col_species = nothing,
+        row_guild::Symbol = :plants, col_guild::Symbol = :pollinators,
+        metadata::AbstractDict = Dict{Symbol, Any}()
+    )
     R, C = size(M)
     (R > 0 && C > 0) ||
         throw(NetworkDomainError(:incidence, size(M), "incidence matrix must be non-empty"))
     rs = row_species === nothing ? _default_species_labels(R, row_guild) :
-         _validate_labels(row_species, R, :row_species)
+        _validate_labels(row_species, R, :row_species)
     cs = col_species === nothing ? _default_species_labels(C, col_guild) :
-         _validate_labels(col_species, C, :col_species)
-    return BipartiteNetwork(BitMatrix(M), rs, cs, row_guild, col_guild,
-                            _copy_metadata(metadata))
+        _validate_labels(col_species, C, :col_species)
+    return BipartiteNetwork(
+        BitMatrix(M), rs, cs, row_guild, col_guild,
+        _copy_metadata(metadata)
+    )
 end
 
-function BipartiteNetwork(M::AbstractMatrix{<:Real}; row_species=nothing,
-                          col_species=nothing,
-                          row_guild::Symbol=:plants, col_guild::Symbol=:pollinators,
-                          metadata::AbstractDict=Dict{Symbol,Any}())
+function BipartiteNetwork(
+        M::AbstractMatrix{<:Real}; row_species = nothing,
+        col_species = nothing,
+        row_guild::Symbol = :plants, col_guild::Symbol = :pollinators,
+        metadata::AbstractDict = Dict{Symbol, Any}()
+    )
     W = _validate_nonneg_matrix(M, :incidence)
     B = BitMatrix(W .> 0.0)
     return BipartiteNetwork(B; row_species, col_species, row_guild, col_guild, metadata)
@@ -122,10 +144,12 @@ struct WeightedBipartiteNetwork <: AbstractBipartiteNetwork
     col_species::Vector{String}
     row_guild::Symbol
     col_guild::Symbol
-    metadata::Dict{Symbol,Any}
-    function WeightedBipartiteNetwork(weights::Matrix{Float64}, row_species::Vector{String},
-                                      col_species::Vector{String}, row_guild::Symbol,
-                                      col_guild::Symbol, metadata::Dict{Symbol,Any})
+    metadata::Dict{Symbol, Any}
+    function WeightedBipartiteNetwork(
+            weights::Matrix{Float64}, row_species::Vector{String},
+            col_species::Vector{String}, row_guild::Symbol,
+            col_guild::Symbol, metadata::Dict{Symbol, Any}
+        )
         W = _validate_nonneg_matrix(weights, :weights)
         R, C = size(W)
         rs = _validate_labels(row_species, R, :row_species)
@@ -134,34 +158,46 @@ struct WeightedBipartiteNetwork <: AbstractBipartiteNetwork
     end
 end
 
-function WeightedBipartiteNetwork(W::AbstractMatrix{<:Real}; row_species=nothing,
-                                  col_species=nothing, row_guild::Symbol=:plants,
-                                  col_guild::Symbol=:pollinators,
-                                  metadata::AbstractDict=Dict{Symbol,Any}())
+function WeightedBipartiteNetwork(
+        W::AbstractMatrix{<:Real}; row_species = nothing,
+        col_species = nothing, row_guild::Symbol = :plants,
+        col_guild::Symbol = :pollinators,
+        metadata::AbstractDict = Dict{Symbol, Any}()
+    )
     M = _validate_nonneg_matrix(W, :weights)
     R, C = size(M)
     rs = row_species === nothing ? _default_species_labels(R, row_guild) :
-         _validate_labels(row_species, R, :row_species)
+        _validate_labels(row_species, R, :row_species)
     cs = col_species === nothing ? _default_species_labels(C, col_guild) :
-         _validate_labels(col_species, C, :col_species)
-    return WeightedBipartiteNetwork(M, rs, cs, row_guild, col_guild,
-                                    _copy_metadata(metadata))
+        _validate_labels(col_species, C, :col_species)
+    return WeightedBipartiteNetwork(
+        M, rs, cs, row_guild, col_guild,
+        _copy_metadata(metadata)
+    )
 end
 
-function BipartiteNetwork(net::WeightedBipartiteNetwork; threshold::Real=0.0)
+function BipartiteNetwork(net::WeightedBipartiteNetwork; threshold::Real = 0.0)
     thr = Float64(threshold)
     (isfinite(thr) && thr >= 0.0) ||
-        throw(NetworkDomainError(:threshold, threshold,
-                                 "threshold must be finite and >= 0"))
-    return BipartiteNetwork(BitMatrix(net.weights .> thr), copy(net.row_species),
-                            copy(net.col_species), net.row_guild, net.col_guild,
-                            copy(net.metadata))
+        throw(
+        NetworkDomainError(
+            :threshold, threshold,
+            "threshold must be finite and >= 0"
+        )
+    )
+    return BipartiteNetwork(
+        BitMatrix(net.weights .> thr), copy(net.row_species),
+        copy(net.col_species), net.row_guild, net.col_guild,
+        copy(net.metadata)
+    )
 end
 
 function WeightedBipartiteNetwork(net::BipartiteNetwork)
-    return WeightedBipartiteNetwork(Matrix{Float64}(net.incidence), copy(net.row_species),
-                                    copy(net.col_species), net.row_guild, net.col_guild,
-                                    copy(net.metadata))
+    return WeightedBipartiteNetwork(
+        Matrix{Float64}(net.incidence), copy(net.row_species),
+        copy(net.col_species), net.row_guild, net.col_guild,
+        copy(net.metadata)
+    )
 end
 
 """
@@ -170,10 +206,12 @@ end
 Convert any bipartite network into a binary [`BipartiteNetwork`](@ref) (preserving links
 strictly above `threshold`).
 """
-as_binary(net::BipartiteNetwork; threshold::Real=0.0) = net
-function as_binary(net::WeightedBipartiteNetwork; threshold::Real=0.0)
-    return BipartiteNetwork(net;
-                            threshold)
+as_binary(net::BipartiteNetwork; threshold::Real = 0.0) = net
+function as_binary(net::WeightedBipartiteNetwork; threshold::Real = 0.0)
+    return BipartiteNetwork(
+        net;
+        threshold
+    )
 end
 
 """
@@ -200,12 +238,18 @@ struct InteractionLayer
     kind::Symbol
     matrix::Matrix{Float64}
     directed::Bool
-    metadata::Dict{Symbol,Any}
-    function InteractionLayer(name::Symbol, kind::Symbol, matrix::AbstractMatrix{<:Real},
-                              directed::Bool, metadata::Dict{Symbol,Any})
+    metadata::Dict{Symbol, Any}
+    function InteractionLayer(
+            name::Symbol, kind::Symbol, matrix::AbstractMatrix{<:Real},
+            directed::Bool, metadata::Dict{Symbol, Any}
+        )
         kind in _VALID_LAYER_KINDS ||
-            throw(NetworkDomainError(:kind, kind,
-                                     "layer kind must be one of $_VALID_LAYER_KINDS"))
+            throw(
+            NetworkDomainError(
+                :kind, kind,
+                "layer kind must be one of $_VALID_LAYER_KINDS"
+            )
+        )
         M = _validate_nonneg_matrix(matrix, :matrix)
         size(M, 1) == size(M, 2) ||
             throw(NetworkDomainError(:matrix, size(M), "layer matrix must be square"))
@@ -229,9 +273,11 @@ function _infer_layer_kind(name::Symbol)
     return :other
 end
 
-function InteractionLayer(name::Symbol, matrix::AbstractMatrix{<:Real};
-                          kind::Symbol=_infer_layer_kind(name), directed::Bool=true,
-                          metadata::AbstractDict=Dict{Symbol,Any}())
+function InteractionLayer(
+        name::Symbol, matrix::AbstractMatrix{<:Real};
+        kind::Symbol = _infer_layer_kind(name), directed::Bool = true,
+        metadata::AbstractDict = Dict{Symbol, Any}()
+    )
     return InteractionLayer(name, kind, matrix, directed, _copy_metadata(metadata))
 end
 
@@ -249,31 +295,47 @@ or an `AbstractDict{Symbol,<:AbstractMatrix}`.
 struct MultilayerEcologicalNetwork
     species::Vector{String}
     layers::Vector{InteractionLayer}
-    layer_index::Dict{Symbol,Int}
+    layer_index::Dict{Symbol, Int}
     interlayer_coupling::Matrix{Float64}
-    metadata::Dict{Symbol,Any}
-    function MultilayerEcologicalNetwork(species::AbstractVector{<:AbstractString},
-                                         layers::AbstractVector{InteractionLayer};
-                                         interlayer_coupling::Union{Nothing,
-                                                                    AbstractMatrix{<:Real}}=nothing,
-                                         metadata::AbstractDict=Dict{Symbol,Any}())
+    metadata::Dict{Symbol, Any}
+    function MultilayerEcologicalNetwork(
+            species::AbstractVector{<:AbstractString},
+            layers::AbstractVector{InteractionLayer};
+            interlayer_coupling::Union{
+                Nothing,
+                AbstractMatrix{<:Real},
+            } = nothing,
+            metadata::AbstractDict = Dict{Symbol, Any}()
+        )
         S = length(species)
         S > 0 ||
-            throw(NetworkDomainError(:species, S,
-                                     "multilayer network must have >= 1 species"))
+            throw(
+            NetworkDomainError(
+                :species, S,
+                "multilayer network must have >= 1 species"
+            )
+        )
         sp = _validate_labels(species, S, :species)
         L = length(layers)
         L > 0 ||
             throw(NetworkDomainError(:layers, L, "multilayer network must have >= 1 layer"))
         lvec = collect(InteractionLayer, layers)
-        idx = Dict{Symbol,Int}()
+        idx = Dict{Symbol, Int}()
         for (k, lyr) in enumerate(lvec)
             haskey(idx, lyr.name) &&
-                throw(NetworkDomainError(:layers, lyr.name,
-                                         "duplicate layer name :$(lyr.name)"))
+                throw(
+                NetworkDomainError(
+                    :layers, lyr.name,
+                    "duplicate layer name :$(lyr.name)"
+                )
+            )
             size(lyr.matrix) == (S, S) ||
-                throw(NetworkDomainError(:layers, size(lyr.matrix),
-                                         "layer :$(lyr.name) has size $(size(lyr.matrix)), expected ($S, $S)"))
+                throw(
+                NetworkDomainError(
+                    :layers, size(lyr.matrix),
+                    "layer :$(lyr.name) has size $(size(lyr.matrix)), expected ($S, $S)"
+                )
+            )
             idx[lyr.name] = k
         end
         coupling = if interlayer_coupling === nothing
@@ -281,41 +343,55 @@ struct MultilayerEcologicalNetwork
         else
             Cmat = _validate_nonneg_matrix(interlayer_coupling, :interlayer_coupling)
             size(Cmat) == (L, L) ||
-                throw(NetworkDomainError(:interlayer_coupling, size(Cmat),
-                                         "interlayer_coupling must have size ($L, $L)"))
+                throw(
+                NetworkDomainError(
+                    :interlayer_coupling, size(Cmat),
+                    "interlayer_coupling must have size ($L, $L)"
+                )
+            )
             Cmat
         end
         return new(sp, lvec, idx, coupling, _copy_metadata(metadata))
     end
 end
 
-function MultilayerEcologicalNetwork(species::AbstractVector{<:AbstractString},
-                                     layers::AbstractVector{<:Pair{Symbol,<:AbstractMatrix}};
-                                     layer_kinds::AbstractDict{Symbol,Symbol}=Dict{Symbol,
-                                                                                   Symbol}(),
-                                     directed::Union{Bool,AbstractDict{Symbol,Bool}}=true,
-                                     interlayer_coupling=nothing,
-                                     metadata::AbstractDict=Dict{Symbol,Any}())
+function MultilayerEcologicalNetwork(
+        species::AbstractVector{<:AbstractString},
+        layers::AbstractVector{<:Pair{Symbol, <:AbstractMatrix}};
+        layer_kinds::AbstractDict{Symbol, Symbol} = Dict{
+            Symbol,
+            Symbol,
+        }(),
+        directed::Union{Bool, AbstractDict{Symbol, Bool}} = true,
+        interlayer_coupling = nothing,
+        metadata::AbstractDict = Dict{Symbol, Any}()
+    )
     lvec = InteractionLayer[]
     for (nm, mat) in layers
         k = get(layer_kinds, nm, _infer_layer_kind(nm))
         d = directed isa Bool ? directed : get(directed, nm, true)
-        push!(lvec, InteractionLayer(nm, mat; kind=k, directed=d))
+        push!(lvec, InteractionLayer(nm, mat; kind = k, directed = d))
     end
     return MultilayerEcologicalNetwork(species, lvec; interlayer_coupling, metadata)
 end
 
-function MultilayerEcologicalNetwork(species::AbstractVector{<:AbstractString},
-                                     layers::AbstractDict{Symbol,<:AbstractMatrix};
-                                     layer_kinds::AbstractDict{Symbol,Symbol}=Dict{Symbol,
-                                                                                   Symbol}(),
-                                     directed::Union{Bool,AbstractDict{Symbol,Bool}}=true,
-                                     interlayer_coupling=nothing,
-                                     metadata::AbstractDict=Dict{Symbol,Any}())
+function MultilayerEcologicalNetwork(
+        species::AbstractVector{<:AbstractString},
+        layers::AbstractDict{Symbol, <:AbstractMatrix};
+        layer_kinds::AbstractDict{Symbol, Symbol} = Dict{
+            Symbol,
+            Symbol,
+        }(),
+        directed::Union{Bool, AbstractDict{Symbol, Bool}} = true,
+        interlayer_coupling = nothing,
+        metadata::AbstractDict = Dict{Symbol, Any}()
+    )
     ordered_keys = sort(collect(keys(layers)))
-    pairs_vec = Pair{Symbol,AbstractMatrix}[k => layers[k] for k in ordered_keys]
-    return MultilayerEcologicalNetwork(species, pairs_vec; layer_kinds, directed,
-                                       interlayer_coupling, metadata)
+    pairs_vec = Pair{Symbol, AbstractMatrix}[k => layers[k] for k in ordered_keys]
+    return MultilayerEcologicalNetwork(
+        species, pairs_vec; layer_kinds, directed,
+        interlayer_coupling, metadata
+    )
 end
 
 # ------------------------------------------------------------------------------
@@ -328,14 +404,14 @@ Base.size(net::AbstractBipartiteNetwork, d::Integer) = size(net)[d]
 
 function Base.:(==)(a::BipartiteNetwork, b::BipartiteNetwork)
     return a.incidence == b.incidence && a.row_species == b.row_species &&
-           a.col_species == b.col_species && a.row_guild === b.row_guild &&
-           a.col_guild === b.col_guild
+        a.col_species == b.col_species && a.row_guild === b.row_guild &&
+        a.col_guild === b.col_guild
 end
 
 function Base.:(==)(a::WeightedBipartiteNetwork, b::WeightedBipartiteNetwork)
     return a.weights == b.weights && a.row_species == b.row_species &&
-           a.col_species == b.col_species && a.row_guild === b.row_guild &&
-           a.col_guild === b.col_guild
+        a.col_species == b.col_species && a.row_guild === b.row_guild &&
+        a.col_guild === b.col_guild
 end
 
 """
@@ -395,8 +471,12 @@ Retrieve the [`InteractionLayer`](@ref) named `name` from `net`.
 function get_layer(net::MultilayerEcologicalNetwork, name::Symbol)
     idx = get(net.layer_index, name, 0)
     idx == 0 &&
-        throw(NetworkDomainError(:layer, name,
-                                 "layer :$name not found (available: $(layer_names(net)))"))
+        throw(
+        NetworkDomainError(
+            :layer, name,
+            "layer :$name not found (available: $(layer_names(net)))"
+        )
+    )
     return net.layers[idx]
 end
 
@@ -495,7 +575,7 @@ end
 Marginal interaction weight sum (species strength / total visits) for each row-guild species.
 """
 row_strengths(net::BipartiteNetwork) = Float64.(row_degrees(net))
-row_strengths(net::WeightedBipartiteNetwork) = vec(sum(net.weights; dims=2))
+row_strengths(net::WeightedBipartiteNetwork) = vec(sum(net.weights; dims = 2))
 
 """
     col_strengths(net::AbstractBipartiteNetwork) -> Vector{Float64}
@@ -503,10 +583,10 @@ row_strengths(net::WeightedBipartiteNetwork) = vec(sum(net.weights; dims=2))
 Marginal interaction weight sum (species strength / total visits) for each column-guild species.
 """
 col_strengths(net::BipartiteNetwork) = Float64.(col_degrees(net))
-col_strengths(net::WeightedBipartiteNetwork) = vec(sum(net.weights; dims=1))
+col_strengths(net::WeightedBipartiteNetwork) = vec(sum(net.weights; dims = 1))
 
 function _count_degrees(degs::AbstractVector{Int})
-    counts = Dict{Int,Int}()
+    counts = Dict{Int, Int}()
     for k in degs
         counts[k] = get(counts, k, 0) + 1
     end
@@ -523,10 +603,12 @@ For bipartite networks, `side` may be `:both` (default, returning `(rows=..., co
 `:rows`, or `:cols`. For [`MultilayerEcologicalNetwork`](@ref), returns the degree
 distribution of aggregate multiplex degrees.
 """
-function degree_distribution(net::AbstractBipartiteNetwork; side::Symbol=:both)
+function degree_distribution(net::AbstractBipartiteNetwork; side::Symbol = :both)
     if side === :both
-        return (; rows=_count_degrees(row_degrees(net)),
-                cols=_count_degrees(col_degrees(net)))
+        return (;
+            rows = _count_degrees(row_degrees(net)),
+            cols = _count_degrees(col_degrees(net)),
+        )
     elseif side === :rows
         return _count_degrees(row_degrees(net))
     elseif side === :cols
@@ -547,7 +629,7 @@ Return the interaction strength matrix of `net` under the chosen normalisation:
 - `:col`: column-guild dependence matrix ``d_{ij}^C = W_{ij} / \\sum_u W_{uj}``.
 - `:dependence`: `NamedTuple` `(row_dependence=..., col_dependence=...)` (Bascompte et al. 2006).
 """
-function interaction_strengths(net::AbstractBipartiteNetwork; normalize::Symbol=:none)
+function interaction_strengths(net::AbstractBipartiteNetwork; normalize::Symbol = :none)
     W = weight_matrix(net)
     R, C = size(W)
     if normalize === :none
@@ -556,25 +638,31 @@ function interaction_strengths(net::AbstractBipartiteNetwork; normalize::Symbol=
         tot = sum(W)
         return tot > 0.0 ? W ./ tot : zeros(Float64, R, C)
     elseif normalize === :row
-        rs = vec(sum(W; dims=2))
+        rs = vec(sum(W; dims = 2))
         out = zeros(Float64, R, C)
         @inbounds for j in 1:C, i in 1:R
             rs[i] > 0.0 && (out[i, j] = W[i, j] / rs[i])
         end
         return out
     elseif normalize === :col
-        cs = vec(sum(W; dims=1))
+        cs = vec(sum(W; dims = 1))
         out = zeros(Float64, R, C)
         @inbounds for j in 1:C, i in 1:R
             cs[j] > 0.0 && (out[i, j] = W[i, j] / cs[j])
         end
         return out
     elseif normalize === :dependence
-        return (; row_dependence=interaction_strengths(net; normalize=:row),
-                col_dependence=interaction_strengths(net; normalize=:col))
+        return (;
+            row_dependence = interaction_strengths(net; normalize = :row),
+            col_dependence = interaction_strengths(net; normalize = :col),
+        )
     else
-        throw(NetworkDomainError(:normalize, normalize,
-                                 "normalize must be :none, :total, :row, :col, or :dependence"))
+        throw(
+            NetworkDomainError(
+                :normalize, normalize,
+                "normalize must be :none, :total, :row, :col, or :dependence"
+            )
+        )
     end
 end
 
@@ -594,13 +682,19 @@ Supported `method` options:
 
 Returns `(matrix=P, species=labels, guild=guild_sym, mode=mode, method=method)`.
 """
-function projection(net::AbstractBipartiteNetwork; mode::Symbol=:rows,
-                    method::Symbol=:binary)
+function projection(
+        net::AbstractBipartiteNetwork; mode::Symbol = :rows,
+        method::Symbol = :binary
+    )
     mode in (:rows, :cols) ||
         throw(NetworkDomainError(:mode, mode, "mode must be :rows or :cols"))
     method in (:binary, :count, :weighted, :newman, :jaccard) ||
-        throw(NetworkDomainError(:method, method,
-                                 "method must be :binary, :count, :weighted, :newman, or :jaccard"))
+        throw(
+        NetworkDomainError(
+            :method, method,
+            "method must be :binary, :count, :weighted, :newman, or :jaccard"
+        )
+    )
     B = incidence_matrix(net)
     W = weight_matrix(net)
     A_bin = mode === :rows ? Matrix{Float64}(B) : Matrix{Float64}(transpose(B))
@@ -625,7 +719,7 @@ function projection(net::AbstractBipartiteNetwork; mode::Symbol=:rows,
             P[i, i] = 0.0
         end
     elseif method === :newman
-        partner_deg = vec(sum(A_bin; dims=1))
+        partner_deg = vec(sum(A_bin; dims = 1))
         @inbounds for k in 1:m
             dk = partner_deg[k]
             dk > 1.0 || continue
@@ -642,7 +736,7 @@ function projection(net::AbstractBipartiteNetwork; mode::Symbol=:rows,
         end
     elseif method === :jaccard
         shared = A_bin * transpose(A_bin)
-        degs = vec(sum(A_bin; dims=2))
+        degs = vec(sum(A_bin; dims = 2))
         @inbounds for j in 1:n, i in (j + 1):n
             union_sz = degs[i] + degs[j] - shared[i, j]
             val = union_sz > 0.0 ? shared[i, j] / union_sz : 0.0
@@ -650,7 +744,7 @@ function projection(net::AbstractBipartiteNetwork; mode::Symbol=:rows,
             P[j, i] = val
         end
     end
-    return (; matrix=P, species=labels, guild, mode, method)
+    return (; matrix = P, species = labels, guild, mode, method)
 end
 
 """
@@ -665,7 +759,7 @@ function connected_components(net::AbstractBipartiteNetwork)
     R, C = size(B)
     visited_r = falses(R)
     visited_c = falses(C)
-    comps = NamedTuple{(:rows, :cols),Tuple{Vector{Int},Vector{Int}}}[]
+    comps = NamedTuple{(:rows, :cols), Tuple{Vector{Int}, Vector{Int}}}[]
     queue_type = Vector{Bool}()   # true = row, false = col
     queue_idx = Vector{Int}()
 
@@ -705,14 +799,14 @@ function connected_components(net::AbstractBipartiteNetwork)
         end
         sort!(comp_r)
         sort!(comp_c)
-        push!(comps, (; rows=comp_r, cols=comp_c))
+        push!(comps, (; rows = comp_r, cols = comp_c))
     end
     for start_c in 1:C
         visited_c[start_c] && continue
         visited_c[start_c] = true
-        push!(comps, (; rows=Int[], cols=[start_c]))
+        push!(comps, (; rows = Int[], cols = [start_c]))
     end
-    sort!(comps; by=c -> -(length(c.rows) + length(c.cols)))
+    sort!(comps; by = c -> -(length(c.rows) + length(c.cols)))
     return comps
 end
 
@@ -762,11 +856,17 @@ function prune_isolated(net::BipartiteNetwork)
     keep_r = findall(>(0), rdeg)
     keep_c = findall(>(0), cdeg)
     (isempty(keep_r) || isempty(keep_c)) &&
-        throw(NetworkDomainError(:incidence, 0,
-                                 "cannot prune_isolated on an empty (zero-link) network"))
-    return BipartiteNetwork(net.incidence[keep_r, keep_c], net.row_species[keep_r],
-                            net.col_species[keep_c], net.row_guild, net.col_guild,
-                            copy(net.metadata))
+        throw(
+        NetworkDomainError(
+            :incidence, 0,
+            "cannot prune_isolated on an empty (zero-link) network"
+        )
+    )
+    return BipartiteNetwork(
+        net.incidence[keep_r, keep_c], net.row_species[keep_r],
+        net.col_species[keep_c], net.row_guild, net.col_guild,
+        copy(net.metadata)
+    )
 end
 
 function prune_isolated(net::WeightedBipartiteNetwork)
@@ -775,9 +875,15 @@ function prune_isolated(net::WeightedBipartiteNetwork)
     keep_r = findall(>(0), rdeg)
     keep_c = findall(>(0), cdeg)
     (isempty(keep_r) || isempty(keep_c)) &&
-        throw(NetworkDomainError(:weights, 0,
-                                 "cannot prune_isolated on an empty (zero-link) network"))
-    return WeightedBipartiteNetwork(net.weights[keep_r, keep_c], net.row_species[keep_r],
-                                    net.col_species[keep_c], net.row_guild, net.col_guild,
-                                    copy(net.metadata))
+        throw(
+        NetworkDomainError(
+            :weights, 0,
+            "cannot prune_isolated on an empty (zero-link) network"
+        )
+    )
+    return WeightedBipartiteNetwork(
+        net.weights[keep_r, keep_c], net.row_species[keep_r],
+        net.col_species[keep_c], net.row_guild, net.col_guild,
+        copy(net.metadata)
+    )
 end

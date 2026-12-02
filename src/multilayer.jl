@@ -13,8 +13,10 @@ Directed connectance ``L_\\alpha / S^2`` (or ``L_\\alpha / (S(S-1))`` when
 `allow_self=false`) of a single interaction layer, or a `Dict` mapping every layer name to
 its connectance.
 """
-function layer_connectance(net::MultilayerEcologicalNetwork, layer::Symbol;
-                           allow_self::Bool=true)
+function layer_connectance(
+        net::MultilayerEcologicalNetwork, layer::Symbol;
+        allow_self::Bool = true
+    )
     lyr = get_layer(net, layer)
     S = n_species(net)
     if allow_self
@@ -29,9 +31,11 @@ function layer_connectance(net::MultilayerEcologicalNetwork, layer::Symbol;
     end
 end
 
-function layer_connectance(net::MultilayerEcologicalNetwork; allow_self::Bool=true)
-    return Dict{Symbol,Float64}(l.name => layer_connectance(net, l.name; allow_self)
-                                for l in net.layers)
+function layer_connectance(net::MultilayerEcologicalNetwork; allow_self::Bool = true)
+    return Dict{Symbol, Float64}(
+        l.name => layer_connectance(net, l.name; allow_self)
+            for l in net.layers
+    )
 end
 
 """
@@ -45,8 +49,10 @@ Overall connectance of a [`MultilayerEcologicalNetwork`](@ref):
 - `:supra`: total intralayer links plus active interlayer self-couplings divided by total
   possible supra-adjacency entries ``(S L)^2``.
 """
-function multilayer_connectance(net::MultilayerEcologicalNetwork; mode::Symbol=:aggregate,
-                                allow_self::Bool=true)
+function multilayer_connectance(
+        net::MultilayerEcologicalNetwork; mode::Symbol = :aggregate,
+        allow_self::Bool = true
+    )
     S = n_species(net)
     L = n_layers(net)
     if mode === :aggregate
@@ -76,12 +82,16 @@ function multilayer_connectance(net::MultilayerEcologicalNetwork; mode::Symbol=:
         end
         return (intra + inter) / ((S * L)^2)
     else
-        throw(NetworkDomainError(:mode, mode,
-                                 "mode must be :aggregate, :mean, or :supra"))
+        throw(
+            NetworkDomainError(
+                :mode, mode,
+                "mode must be :aggregate, :mean, or :supra"
+            )
+        )
     end
 end
 
-function network_connectance(net::MultilayerEcologicalNetwork; mode::Symbol=:aggregate)
+function network_connectance(net::MultilayerEcologicalNetwork; mode::Symbol = :aggregate)
     return multilayer_connectance(net; mode)
 end
 
@@ -106,8 +116,12 @@ function _layer_degree_vec(M::Matrix{Float64}, direction::Symbol)
             end
         end
     else
-        throw(NetworkDomainError(:direction, direction,
-                                 "direction must be :in, :out, or :total"))
+        throw(
+            NetworkDomainError(
+                :direction, direction,
+                "direction must be :in, :out, or :total"
+            )
+        )
     end
     return deg
 end
@@ -123,9 +137,9 @@ Compute species degrees across all layers of `net`:
 
 `direction` may be `:total` (default), `:in` (row links), or `:out` (column links).
 """
-function multiplex_degree(net::MultilayerEcologicalNetwork; direction::Symbol=:total)
+function multiplex_degree(net::MultilayerEcologicalNetwork; direction::Symbol = :total)
     S = n_species(net)
-    by_layer = Dict{Symbol,Vector{Int}}()
+    by_layer = Dict{Symbol, Vector{Int}}()
     tot = zeros(Int, S)
     agg = zeros(Float64, S, S)
     for lyr in net.layers
@@ -137,10 +151,10 @@ function multiplex_degree(net::MultilayerEcologicalNetwork; direction::Symbol=:t
         end
     end
     overlapping = _layer_degree_vec(agg, direction)
-    return (; total=tot, by_layer, overlapping)
+    return (; total = tot, by_layer, overlapping)
 end
 
-function degree_distribution(net::MultilayerEcologicalNetwork; direction::Symbol=:total)
+function degree_distribution(net::MultilayerEcologicalNetwork; direction::Symbol = :total)
     return _count_degrees(multiplex_degree(net; direction).total)
 end
 
@@ -192,9 +206,11 @@ Compute Pearson (`method=:pearson`) or Spearman rank (`method=:spearman`, defaul
 correlation between species degrees across two interaction layers (or the full
 ``L \\times L`` pairwise correlation matrix when layers are omitted).
 """
-function interlayer_degree_correlation(net::MultilayerEcologicalNetwork, layer1::Symbol,
-                                       layer2::Symbol; method::Symbol=:spearman,
-                                       direction::Symbol=:total)
+function interlayer_degree_correlation(
+        net::MultilayerEcologicalNetwork, layer1::Symbol,
+        layer2::Symbol; method::Symbol = :spearman,
+        direction::Symbol = :total
+    )
     method in (:spearman, :pearson) ||
         throw(NetworkDomainError(:method, method, "method must be :spearman or :pearson"))
     d1 = Float64.(_layer_degree_vec(get_layer(net, layer1).matrix, direction))
@@ -206,17 +222,21 @@ function interlayer_degree_correlation(net::MultilayerEcologicalNetwork, layer1:
     end
 end
 
-function interlayer_degree_correlation(net::MultilayerEcologicalNetwork;
-                                       method::Symbol=:spearman, direction::Symbol=:total)
+function interlayer_degree_correlation(
+        net::MultilayerEcologicalNetwork;
+        method::Symbol = :spearman, direction::Symbol = :total
+    )
     names_l = layer_names(net)
     L = length(names_l)
     C = Matrix{Float64}(undef, L, L)
     for b in 1:L, a in 1:L
         C[a, b] = a == b ? 1.0 :
-                  interlayer_degree_correlation(net, names_l[a], names_l[b]; method,
-                                                direction)
+            interlayer_degree_correlation(
+                net, names_l[a], names_l[b]; method,
+                direction
+            )
     end
-    return (; matrix=C, layers=names_l, method, direction)
+    return (; matrix = C, layers = names_l, method, direction)
 end
 
 function _layer_edge_overlap(M1::Matrix{Float64}, M2::Matrix{Float64}, undirected::Bool)
@@ -253,16 +273,24 @@ Measure edge overlap across interaction layers.
   multiplicity_counts=...)`, where `global_overlap` is the fraction of unique species pairs
   present in at least two layers.
 """
-function multilayer_overlap(net::MultilayerEcologicalNetwork;
-                            layer1::Union{Nothing,Symbol}=nothing,
-                            layer2::Union{Nothing,Symbol}=nothing,
-                            undirected::Bool=false)
-    if layer1 !== nothing || layer2 !== nothing
-        (layer1 !== nothing && layer2 !== nothing) ||
-            throw(NetworkDomainError(:layer1, layer1,
-                                     "provide both layer1 and layer2, or neither"))
-        return _layer_edge_overlap(get_layer(net, layer1).matrix,
-                                   get_layer(net, layer2).matrix, undirected)
+function multilayer_overlap(
+        net::MultilayerEcologicalNetwork;
+        layer1::Union{Nothing, Symbol} = nothing,
+        layer2::Union{Nothing, Symbol} = nothing,
+        undirected::Bool = false
+    )
+    if layer1 !== nothing && layer2 !== nothing
+        return _layer_edge_overlap(
+            get_layer(net, layer1).matrix,
+            get_layer(net, layer2).matrix, undirected
+        )
+    elseif layer1 !== nothing || layer2 !== nothing
+        throw(
+            NetworkDomainError(
+                :layer1, layer1,
+                "provide both layer1 and layer2, or neither"
+            )
+        )
     end
     L = n_layers(net)
     S = n_species(net)
@@ -270,8 +298,10 @@ function multilayer_overlap(net::MultilayerEcologicalNetwork;
     pw = Matrix{Float64}(undef, L, L)
     for b in 1:L, a in 1:L
         pw[a, b] = a == b ? 1.0 :
-                   _layer_edge_overlap(net.layers[a].matrix, net.layers[b].matrix,
-                                       undirected)
+            _layer_edge_overlap(
+                net.layers[a].matrix, net.layers[b].matrix,
+                undirected
+            )
     end
     # Count how many layers each species pair appears in
     mult = zeros(Int, S, S)
@@ -287,7 +317,7 @@ function multilayer_overlap(net::MultilayerEcologicalNetwork;
             end
         end
     end
-    counts = Dict{Int,Int}()
+    counts = Dict{Int, Int}()
     active_edges = 0
     multi_edges = 0
     for c in mult
@@ -297,8 +327,10 @@ function multilayer_overlap(net::MultilayerEcologicalNetwork;
         counts[c] = get(counts, c, 0) + 1
     end
     glob = active_edges > 0 ? multi_edges / active_edges : 0.0
-    return (; global_overlap=glob, pairwise_overlap=pw, layer_names=lnames,
-            multiplicity_counts=counts)
+    return (;
+        global_overlap = glob, pairwise_overlap = pw, layer_names = lnames,
+        multiplicity_counts = counts,
+    )
 end
 
 """
@@ -314,8 +346,10 @@ P_i = \\frac{L}{L - 1} \\left(1 - \\sum_{\\alpha=1}^L \\left(\\frac{k_i^{[\\alph
 Ranges from `0.0` (species active in only one layer or isolated) to `1.0` (species equally
 connected across all ``L`` layers). Returns zeros when ``L \\le 1``.
 """
-function layer_participation_coefficient(net::MultilayerEcologicalNetwork;
-                                         direction::Symbol=:total)
+function layer_participation_coefficient(
+        net::MultilayerEcologicalNetwork;
+        direction::Symbol = :total
+    )
     S = n_species(net)
     L = n_layers(net)
     P = zeros(Float64, S)
@@ -347,13 +381,15 @@ Compute species centrality across all layers of `net` (normalised to sum to `1.0
   matrices with `net.interlayer_coupling`.
 - `:degree`: normalised total multiplex degree.
 """
-function multilayer_centrality(net::MultilayerEcologicalNetwork;
-                               method::Symbol=:versatility, alpha::Real=0.85,
-                               max_iter::Integer=500, tol::Real=1e-10)
+function multilayer_centrality(
+        net::MultilayerEcologicalNetwork;
+        method::Symbol = :versatility, alpha::Real = 0.85,
+        max_iter::Integer = 500, tol::Real = 1.0e-10
+    )
     S = n_species(net)
     L = n_layers(net)
     if method === :degree
-        tot = Float64.(multiplex_degree(net; direction=:total).total)
+        tot = Float64.(multiplex_degree(net; direction = :total).total)
         s = sum(tot)
         return s > 0.0 ? tot ./ s : fill(1.0 / S, S)
     elseif method === :versatility
@@ -383,7 +419,7 @@ function multilayer_centrality(net::MultilayerEcologicalNetwork;
             end
         end
         # Column-stochastic PageRank transition matrix
-        col_sums = vec(sum(A; dims=1))
+        col_sums = vec(sum(A; dims = 1))
         v = fill(1.0 / N, N)
         v_next = similar(v)
         base = (1.0 - a) / N
@@ -417,8 +453,12 @@ function multilayer_centrality(net::MultilayerEcologicalNetwork;
         s = sum(cent)
         return s > 0.0 ? cent ./ s : fill(1.0 / S, S)
     else
-        throw(NetworkDomainError(:method, method,
-                                 "method must be :versatility or :degree"))
+        throw(
+            NetworkDomainError(
+                :method, method,
+                "method must be :versatility or :degree"
+            )
+        )
     end
 end
 
@@ -447,20 +487,28 @@ struct MultilayerODEParams
     trophic_handling::Float64
     mutualism_handling::Float64
     facilitation_handling::Float64
-    layer_weights::Dict{Symbol,Float64}
-    function MultilayerODEParams(r::AbstractVector{<:Real},
-                                 self_regulation::AbstractVector{<:Real};
-                                 trophic_efficiency::Real=0.45,
-                                 trophic_handling::Real=0.1,
-                                 mutualism_handling::Real=0.1,
-                                 facilitation_handling::Real=0.2,
-                                 layer_weights::AbstractDict{Symbol,<:Real}=Dict{Symbol,
-                                                                                 Float64}())
+    layer_weights::Dict{Symbol, Float64}
+    function MultilayerODEParams(
+            r::AbstractVector{<:Real},
+            self_regulation::AbstractVector{<:Real};
+            trophic_efficiency::Real = 0.45,
+            trophic_handling::Real = 0.1,
+            mutualism_handling::Real = 0.1,
+            facilitation_handling::Real = 0.2,
+            layer_weights::AbstractDict{Symbol, <:Real} = Dict{
+                Symbol,
+                Float64,
+            }()
+        )
         S = length(r)
         S > 0 || throw(MutualismDynamicsError(:multilayer, "r must be non-empty"))
         length(self_regulation) == S ||
-            throw(MutualismDynamicsError(:multilayer,
-                                         "self_regulation must have length $S"))
+            throw(
+            MutualismDynamicsError(
+                :multilayer,
+                "self_regulation must have length $S"
+            )
+        )
         rv = Float64.(r)
         dv = Float64.(self_regulation)
         all(isfinite, rv) || throw(MutualismDynamicsError(:multilayer, "r must be finite"))
@@ -471,29 +519,43 @@ struct MultilayerODEParams
         mh = Float64(mutualism_handling)
         fh = Float64(facilitation_handling)
         (isfinite(te) && 0.0 < te <= 1.0) ||
-            throw(MutualismDynamicsError(:multilayer,
-                                         "trophic_efficiency must lie in (0, 1]"))
-        (isfinite(th) && th >= 0.0 && isfinite(mh) && mh >= 0.0 && isfinite(fh) &&
-         fh >= 0.0) ||
+            throw(
+            MutualismDynamicsError(
+                :multilayer,
+                "trophic_efficiency must lie in (0, 1]"
+            )
+        )
+        (
+            isfinite(th) && th >= 0.0 && isfinite(mh) && mh >= 0.0 && isfinite(fh) &&
+                fh >= 0.0
+        ) ||
             throw(MutualismDynamicsError(:multilayer, "handling times must be >= 0"))
-        lw = Dict{Symbol,Float64}()
+        lw = Dict{Symbol, Float64}()
         for (k, v) in pairs(layer_weights)
             fv = Float64(v)
             (isfinite(fv) && fv >= 0.0) ||
-                throw(MutualismDynamicsError(:multilayer,
-                                             "layer weight for :$k must be >= 0"))
+                throw(
+                MutualismDynamicsError(
+                    :multilayer,
+                    "layer weight for :$k must be >= 0"
+                )
+            )
             lw[k] = fv
         end
         return new(rv, dv, te, th, mh, fh, lw)
     end
 end
 
-function MultilayerODEParams(net::MultilayerEcologicalNetwork; r_basal::Real=1.0,
-                             r_consumer::Real=-0.1, self_regulation::Real=1.0,
-                             trophic_efficiency::Real=0.45, trophic_handling::Real=0.1,
-                             mutualism_handling::Real=0.1, facilitation_handling::Real=0.2,
-                             layer_weights::AbstractDict{Symbol,<:Real}=Dict{Symbol,
-                                                                             Float64}())
+function MultilayerODEParams(
+        net::MultilayerEcologicalNetwork; r_basal::Real = 1.0,
+        r_consumer::Real = -0.1, self_regulation::Real = 1.0,
+        trophic_efficiency::Real = 0.45, trophic_handling::Real = 0.1,
+        mutualism_handling::Real = 0.1, facilitation_handling::Real = 0.2,
+        layer_weights::AbstractDict{Symbol, <:Real} = Dict{
+            Symbol,
+            Float64,
+        }()
+    )
     S = n_species(net)
     has_prey = falses(S)
     for lyr in net.layers
@@ -509,8 +571,10 @@ function MultilayerODEParams(net::MultilayerEcologicalNetwork; r_basal::Real=1.0
     end
     rv = Float64[has_prey[i] ? Float64(r_consumer) : Float64(r_basal) for i in 1:S]
     dv = fill(Float64(self_regulation), S)
-    return MultilayerODEParams(rv, dv; trophic_efficiency, trophic_handling,
-                               mutualism_handling, facilitation_handling, layer_weights)
+    return MultilayerODEParams(
+        rv, dv; trophic_efficiency, trophic_handling,
+        mutualism_handling, facilitation_handling, layer_weights
+    )
 end
 
 struct _MultilayerRHSContext
@@ -525,9 +589,11 @@ end
 In-place vector field combining trophic Holling-II predation, saturating mutualism,
 saturating facilitation, and competitive/antagonistic inhibition across all layers of `net`.
 """
-function multilayer_rhs!(du::AbstractVector{Float64}, u::AbstractVector{Float64},
-                         net::MultilayerEcologicalNetwork, p::MultilayerODEParams,
-                         t::Float64=0.0)
+function multilayer_rhs!(
+        du::AbstractVector{Float64}, u::AbstractVector{Float64},
+        net::MultilayerEcologicalNetwork, p::MultilayerODEParams,
+        t::Float64 = 0.0
+    )
     S = n_species(net)
     # Accumulate per-capita growth rate g[i]
     g = Vector{Float64}(undef, S)
@@ -598,8 +664,10 @@ function multilayer_rhs!(du::AbstractVector{Float64}, u::AbstractVector{Float64}
     return du
 end
 
-function multilayer_rhs!(du::AbstractVector{Float64}, u::AbstractVector{Float64},
-                         ctx::_MultilayerRHSContext, t::Float64=0.0)
+function multilayer_rhs!(
+        du::AbstractVector{Float64}, u::AbstractVector{Float64},
+        ctx::_MultilayerRHSContext, t::Float64 = 0.0
+    )
     return multilayer_rhs!(du, u, ctx.net, ctx.params, t)
 end
 
@@ -610,12 +678,18 @@ end
 Exact analytical ``S \\times S`` Jacobian matrix ``J_{ij} = \\partial \\dot{N}_i / \\partial N_j``
 of the coupled multilayer ODE system at state `u`.
 """
-function multilayer_jacobian(net::MultilayerEcologicalNetwork, p::MultilayerODEParams,
-                             u_in::AbstractVector{<:Real})
+function multilayer_jacobian(
+        net::MultilayerEcologicalNetwork, p::MultilayerODEParams,
+        u_in::AbstractVector{<:Real}
+    )
     S = n_species(net)
     length(u_in) == S ||
-        throw(MutualismDynamicsError(:multilayer,
-                                     "state vector must have length $S, got $(length(u_in))"))
+        throw(
+        MutualismDynamicsError(
+            :multilayer,
+            "state vector must have length $S, got $(length(u_in))"
+        )
+    )
     u = Float64.(u_in)
     g = Vector{Float64}(undef, S)
     @inbounds for i in 1:S
@@ -746,13 +820,15 @@ end
 Simulate coupled multilayer ecological ODE dynamics over all interaction layers of `net`
 using the standalone Dormand–Prince 5(4) (`:dopri5`) or RK4 (`:rk4`) solver.
 """
-function simulate_multilayer(net::MultilayerEcologicalNetwork,
-                             params::MultilayerODEParams=MultilayerODEParams(net);
-                             u0::AbstractVector{<:Real}=ones(Float64, n_species(net)),
-                             tspan::Tuple{Real,Real}=(0.0, 200.0),
-                             method::Symbol=:dopri5, dt::Real=0.05, reltol::Real=1e-7,
-                             abstol::Real=1e-9, extinction_threshold::Real=1e-9,
-                             max_steps::Integer=100_000, steady_tol::Real=1e-6)
+function simulate_multilayer(
+        net::MultilayerEcologicalNetwork,
+        params::MultilayerODEParams = MultilayerODEParams(net);
+        u0::AbstractVector{<:Real} = ones(Float64, n_species(net)),
+        tspan::Tuple{Real, Real} = (0.0, 200.0),
+        method::Symbol = :dopri5, dt::Real = 0.05, reltol::Real = 1.0e-7,
+        abstol::Real = 1.0e-9, extinction_threshold::Real = 1.0e-9,
+        max_steps::Integer = 100_000, steady_tol::Real = 1.0e-6
+    )
     S = n_species(net)
     length(u0) == S ||
         throw(MutualismDynamicsError(:multilayer, "u0 must have length $S"))
@@ -762,24 +838,34 @@ function simulate_multilayer(net::MultilayerEcologicalNetwork,
     ts_f = (Float64(tspan[1]), Float64(tspan[2]))
     ctx = _MultilayerRHSContext(net, params)
     ts, us = if method === :dopri5
-        _integrate_dopri5(multilayer_rhs!, u_init, ts_f, ctx; reltol=Float64(reltol),
-                          abstol=Float64(abstol), max_steps=Int(max_steps),
-                          extinction_threshold=Float64(extinction_threshold),
-                          dt_init=Float64(dt))
+        _integrate_dopri5(
+            multilayer_rhs!, u_init, ts_f, ctx; reltol = Float64(reltol),
+            abstol = Float64(abstol), max_steps = Int(max_steps),
+            extinction_threshold = Float64(extinction_threshold),
+            dt_init = Float64(dt)
+        )
     elseif method === :rk4
-        _integrate_rk4(multilayer_rhs!, u_init, ts_f, ctx; dt=Float64(dt),
-                       extinction_threshold=Float64(extinction_threshold),
-                       max_steps=Int(max_steps))
+        _integrate_rk4(
+            multilayer_rhs!, u_init, ts_f, ctx; dt = Float64(dt),
+            extinction_threshold = Float64(extinction_threshold),
+            max_steps = Int(max_steps)
+        )
     else
-        throw(MutualismDynamicsError(:multilayer,
-                                     "method must be :dopri5 or :rk4, got :$method"))
+        throw(
+            MutualismDynamicsError(
+                :multilayer,
+                "method must be :dopri5 or :rk4, got :$method"
+            )
+        )
     end
     final_u = vec(us[:, end])
     du = zeros(Float64, S)
     multilayer_rhs!(du, final_u, net, params, ts[end])
-    rhs_norm = maximum(abs, du; init=0.0)
-    return MultilayerSimulation(ts, us, final_u, rhs_norm <= Float64(steady_tol),
-                                rhs_norm, copy(net.species))
+    rhs_norm = maximum(abs, du; init = 0.0)
+    return MultilayerSimulation(
+        ts, us, final_u, rhs_norm <= Float64(steady_tol),
+        rhs_norm, copy(net.species)
+    )
 end
 
 # ------------------------------------------------------------------------------
@@ -787,14 +873,18 @@ end
 # ------------------------------------------------------------------------------
 
 function _resolve_species_indices(labels::Vector{String}, targets)
-    idx_map = Dict{String,Int}(labels[i] => i for i in eachindex(labels))
+    idx_map = Dict{String, Int}(labels[i] => i for i in eachindex(labels))
     out = Int[]
     for t in targets
         if t isa Integer
             ti = Int(t)
             (1 <= ti <= length(labels)) ||
-                throw(NetworkDomainError(:removed, ti,
-                                         "species index out of range 1:$(length(labels))"))
+                throw(
+                NetworkDomainError(
+                    :removed, ti,
+                    "species index out of range 1:$(length(labels))"
+                )
+            )
             push!(out, ti)
         else
             ts = String(t)
@@ -809,14 +899,18 @@ end
 function _order_by_strategy(degs::Vector{Int}, strategy::Symbol, rng::AbstractRNG)
     n = length(degs)
     if strategy === :most_connected
-        return sortperm(1:n; by=i -> (-degs[i], i))
+        return sortperm(1:n; by = i -> (-degs[i], i))
     elseif strategy === :least_connected
-        return sortperm(1:n; by=i -> (degs[i], i))
+        return sortperm(1:n; by = i -> (degs[i], i))
     elseif strategy === :random
         return shuffle(rng, collect(1:n))
     else
-        throw(NetworkDomainError(:strategy, strategy,
-                                 "strategy must be :most_connected, :least_connected, or :random"))
+        throw(
+            NetworkDomainError(
+                :strategy, strategy,
+                "strategy must be :most_connected, :least_connected, or :random"
+            )
+        )
     end
 end
 
@@ -842,12 +936,18 @@ robustness ``R`` (area under the secondary-extinction survival curve; Burgos et 
 - On [`MutualisticModel`](@ref), runs dynamical secondary extinction cascades via
   [`simulate_mutualism`](@ref).
 """
-function secondary_extinctions(net::AbstractBipartiteNetwork; remove_guild::Symbol=:rows,
-                               removed=nothing, strategy::Symbol=:most_connected,
-                               rng::AbstractRNG=Xoshiro(1))
+function secondary_extinctions(
+        net::AbstractBipartiteNetwork; remove_guild::Symbol = :rows,
+        removed = nothing, strategy::Symbol = :most_connected,
+        rng::AbstractRNG = Xoshiro(1)
+    )
     remove_guild in (:rows, :cols) ||
-        throw(NetworkDomainError(:remove_guild, remove_guild,
-                                 "remove_guild must be :rows or :cols"))
+        throw(
+        NetworkDomainError(
+            :remove_guild, remove_guild,
+            "remove_guild must be :rows or :cols"
+        )
+    )
     B = incidence_matrix(net)
     R, C = size(B)
     rdeg = row_degrees(net)
@@ -856,7 +956,7 @@ function secondary_extinctions(net::AbstractBipartiteNetwork; remove_guild::Symb
     prim_labels = remove_guild === :rows ? net.row_species : net.col_species
     prim_degs = remove_guild === :rows ? rdeg : cdeg
     order = removed === nothing ? _order_by_strategy(prim_degs, strategy, rng) :
-            _resolve_species_indices(prim_labels, removed)
+        _resolve_species_indices(prim_labels, removed)
 
     partner_n = remove_guild === :rows ? C : R
     partner_init_alive = remove_guild === :rows ? (cdeg .> 0) : (rdeg .> 0)
@@ -914,9 +1014,11 @@ function secondary_extinctions(net::AbstractBipartiteNetwork; remove_guild::Symb
         end
         acc
     end
-    return (; removed_species=removed_names, step_secondary,
-            cumulative_secondary=cum_secondary,
-            total_secondary=total_sec, surviving_fraction, robustness)
+    return (;
+        removed_species = removed_names, step_secondary,
+        cumulative_secondary = cum_secondary,
+        total_secondary = total_sec, surviving_fraction, robustness,
+    )
 end
 
 function _robustness_area(surv_frac::Vector{Float64}, K::Int)
@@ -928,20 +1030,22 @@ function _robustness_area(surv_frac::Vector{Float64}, K::Int)
     return acc
 end
 
-function secondary_extinctions(net::MultilayerEcologicalNetwork; removed=nothing,
-                               strategy::Symbol=:most_connected, mode::Symbol=:topological,
-                               obligate_layers::AbstractVector{Symbol}=Symbol[:trophic],
-                               params::Union{Nothing,MultilayerODEParams}=nothing,
-                               u0::Union{Nothing,AbstractVector{<:Real}}=nothing,
-                               tspan::Tuple{Real,Real}=(0.0, 150.0),
-                               extinction_threshold::Real=1e-4,
-                               rng::AbstractRNG=Xoshiro(1))
+function secondary_extinctions(
+        net::MultilayerEcologicalNetwork; removed = nothing,
+        strategy::Symbol = :most_connected, mode::Symbol = :topological,
+        obligate_layers::AbstractVector{Symbol} = Symbol[:trophic],
+        params::Union{Nothing, MultilayerODEParams} = nothing,
+        u0::Union{Nothing, AbstractVector{<:Real}} = nothing,
+        tspan::Tuple{Real, Real} = (0.0, 150.0),
+        extinction_threshold::Real = 1.0e-4,
+        rng::AbstractRNG = Xoshiro(1)
+    )
     mode in (:topological, :dynamical) ||
         throw(NetworkDomainError(:mode, mode, "mode must be :topological or :dynamical"))
     S = n_species(net)
-    degs = multiplex_degree(net; direction=:total).total
+    degs = multiplex_degree(net; direction = :total).total
     order = removed === nothing ? _order_by_strategy(degs, strategy, rng) :
-            _resolve_species_indices(net.species, removed)
+        _resolve_species_indices(net.species, removed)
 
     if mode === :topological
         # Identify which species initially depend on each obligate layer (have >= 1 outgoing/prey link)
@@ -1001,15 +1105,19 @@ function secondary_extinctions(net::MultilayerEcologicalNetwork; removed=nothing
             push!(surv_frac_top, count(alive) / S)
         end
         rob = _robustness_area(surv_frac_top, length(order))
-        return (; removed_species=rem_names, step_secondary=step_sec,
-                cumulative_secondary=cum_sec, total_secondary=total_sec,
-                surviving_fraction=surv_frac_top, robustness=rob)
+        return (;
+            removed_species = rem_names, step_secondary = step_sec,
+            cumulative_secondary = cum_sec, total_secondary = total_sec,
+            surviving_fraction = surv_frac_top, robustness = rob,
+        )
     else
         p = params === nothing ? MultilayerODEParams(net) : params
         u_start = u0 === nothing ? ones(Float64, S) : Float64.(u0)
         thr = Float64(extinction_threshold)
-        base_sim = simulate_multilayer(net, p; u0=u_start, tspan,
-                                       extinction_threshold=thr)
+        base_sim = simulate_multilayer(
+            net, p; u0 = u_start, tspan,
+            extinction_threshold = thr
+        )
         u_cur = copy(base_sim.final_state)
         alive = BitVector(u_cur .> thr)
         n_init = max(count(alive), 1)
@@ -1023,7 +1131,7 @@ function secondary_extinctions(net::MultilayerEcologicalNetwork; removed=nothing
             push!(rem_names, net.species[idx])
             alive[idx] = false
             u_cur[idx] = 0.0
-            sim = simulate_multilayer(net, p; u0=u_cur, tspan, extinction_threshold=thr)
+            sim = simulate_multilayer(net, p; u0 = u_cur, tspan, extinction_threshold = thr)
             u_cur = copy(sim.final_state)
             newly = 0
             for sp in 1:S
@@ -1039,25 +1147,29 @@ function secondary_extinctions(net::MultilayerEcologicalNetwork; removed=nothing
             push!(surv_frac_dyn, count(alive) / n_init)
         end
         rob = _robustness_area(surv_frac_dyn, length(order))
-        return (; removed_species=rem_names, step_secondary=step_sec,
-                cumulative_secondary=cum_sec, total_secondary=total_sec,
-                surviving_fraction=surv_frac_dyn, robustness=rob)
+        return (;
+            removed_species = rem_names, step_secondary = step_sec,
+            cumulative_secondary = cum_sec, total_secondary = total_sec,
+            surviving_fraction = surv_frac_dyn, robustness = rob,
+        )
     end
 end
 
-function secondary_extinctions(model::MutualisticModel; removed=nothing,
-                               strategy::Symbol=:most_connected,
-                               tspan::Tuple{Real,Real}=(0.0, 150.0),
-                               extinction_threshold::Real=1e-4,
-                               rng::AbstractRNG=Xoshiro(1))
+function secondary_extinctions(
+        model::MutualisticModel; removed = nothing,
+        strategy::Symbol = :most_connected,
+        tspan::Tuple{Real, Real} = (0.0, 150.0),
+        extinction_threshold::Real = 1.0e-4,
+        rng::AbstractRNG = Xoshiro(1)
+    )
     all_labels = vcat(model.network.row_species, model.network.col_species)
     all_degs = vcat(row_degrees(model.network), col_degrees(model.network))
     S = length(all_labels)
     order = removed === nothing ? _order_by_strategy(all_degs, strategy, rng) :
-            _resolve_species_indices(all_labels, removed)
+        _resolve_species_indices(all_labels, removed)
     thr = Float64(extinction_threshold)
 
-    base_sim = simulate_mutualism(model; u0=model.u0, tspan)
+    base_sim = simulate_mutualism(model; u0 = model.u0, tspan)
     u_cur = copy(base_sim.final_state)
     alive = BitVector(u_cur .> thr)
     n_init = max(count(alive), 1)
@@ -1071,7 +1183,7 @@ function secondary_extinctions(model::MutualisticModel; removed=nothing,
         push!(rem_names, all_labels[idx])
         alive[idx] = false
         u_cur[idx] = 0.0
-        sim = simulate_mutualism(model; u0=u_cur, tspan)
+        sim = simulate_mutualism(model; u0 = u_cur, tspan)
         u_cur = copy(sim.final_state)
         newly = 0
         for sp in 1:S
@@ -1088,7 +1200,9 @@ function secondary_extinctions(model::MutualisticModel; removed=nothing,
     end
     K = length(order)
     rob = K == 0 ? 1.0 : sum(0.5 * (surv_frac[k] + surv_frac[k + 1]) / K for k in 1:K)
-    return (; removed_species=rem_names, step_secondary=step_sec,
-            cumulative_secondary=cum_sec, total_secondary=total_sec,
-            surviving_fraction=surv_frac, robustness=rob)
+    return (;
+        removed_species = rem_names, step_secondary = step_sec,
+        cumulative_secondary = cum_sec, total_secondary = total_sec,
+        surviving_fraction = surv_frac, robustness = rob,
+    )
 end

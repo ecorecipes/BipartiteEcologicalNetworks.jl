@@ -1,21 +1,33 @@
 # Empirical network parsers, loaders, optional Downloads fetchers, and bundled fixtures
 # for Web-of-Life, Mangal, GloBI, and Kéfi-style multilayer networks.
 
-const _BUNDLED_FIXTURES = Dict{Symbol,Tuple{String,Symbol}}(:weboflife_pollination =>
-                                                                ("weboflife_pollination.csv",
-                                                                 :weboflife_csv),
-                                                            :weboflife_pollination_json =>
-                                                                ("weboflife_pollination.json",
-                                                                 :weboflife_json),
-                                                            :mangal_pollination =>
-                                                                ("mangal_pollination.json",
-                                                                 :mangal_json),
-                                                            :globi_interactions =>
-                                                                ("globi_interactions.tsv",
-                                                                 :globi_tsv),
-                                                            :kefi_intertidal =>
-                                                                ("kefi_intertidal_multilayer.json",
-                                                                 :multilayer_json))
+const _BUNDLED_FIXTURES = Dict{Symbol, Tuple{String, Symbol}}(
+    :weboflife_pollination =>
+        (
+        "weboflife_pollination.csv",
+        :weboflife_csv,
+    ),
+    :weboflife_pollination_json =>
+        (
+        "weboflife_pollination.json",
+        :weboflife_json,
+    ),
+    :mangal_pollination =>
+        (
+        "mangal_pollination.json",
+        :mangal_json,
+    ),
+    :globi_interactions =>
+        (
+        "globi_interactions.tsv",
+        :globi_tsv,
+    ),
+    :kefi_intertidal =>
+        (
+        "kefi_intertidal_multilayer.json",
+        :multilayer_json,
+    )
+)
 
 # ------------------------------------------------------------------------------
 # Internal CSV/TSV & JSON helpers
@@ -71,18 +83,18 @@ end
 function _map_interaction_layer(raw_type::AbstractString)
     s = lowercase(strip(String(raw_type)))
     if occursin("pollinat", s) || occursin("mutual", s) || occursin("visit", s) ||
-       occursin("seed", s) || occursin("dispers", s)
+            occursin("seed", s) || occursin("dispers", s)
         return (:mutualistic, :mutualistic)
     elseif occursin("eat", s) || occursin("prey", s) || occursin("predat", s) ||
-           occursin("herbiv", s) || occursin("troph", s) || occursin("consum", s)
+            occursin("herbiv", s) || occursin("troph", s) || occursin("consum", s)
         return (:trophic, :trophic)
     elseif occursin("facil", s) || occursin("epiphyt", s) || occursin("refug", s) ||
-           occursin("commens", s)
+            occursin("commens", s)
         return (:facilitative, :facilitative)
     elseif occursin("compet", s)
         return (:competitive, :competitive)
     elseif occursin("parasit", s) || occursin("antag", s) || occursin("pathog", s) ||
-           occursin("infect", s)
+            occursin("infect", s)
         return (:antagonistic, :antagonistic)
     else
         clean_sym = Symbol(replace(isempty(s) ? "other" : s, r"[^a-z0-9_]+" => "_"))
@@ -90,17 +102,19 @@ function _map_interaction_layer(raw_type::AbstractString)
     end
 end
 
-function _is_binary_matrix(W::Matrix{Float64}; tol::Float64=1e-12)
+function _is_binary_matrix(W::Matrix{Float64}; tol::Float64 = 1.0e-12)
     @inbounds for x in W
         (abs(x) <= tol || abs(x - 1.0) <= tol) || return false
     end
     return true
 end
 
-function _build_bipartite_from_weights(W::Matrix{Float64}, row_species::Vector{String},
-                                       col_species::Vector{String}, row_guild::Symbol,
-                                       col_guild::Symbol, binary,
-                                       metadata::Dict{Symbol,Any})
+function _build_bipartite_from_weights(
+        W::Matrix{Float64}, row_species::Vector{String},
+        col_species::Vector{String}, row_guild::Symbol,
+        col_guild::Symbol, binary,
+        metadata::Dict{Symbol, Any}
+    )
     as_bin = if binary === :auto
         _is_binary_matrix(W)
     elseif binary isa Bool
@@ -109,11 +123,15 @@ function _build_bipartite_from_weights(W::Matrix{Float64}, row_species::Vector{S
         throw(NetworkDomainError(:binary, binary, "binary must be :auto, true, or false"))
     end
     if as_bin
-        return BipartiteNetwork(BitMatrix(W .> 0.0), row_species, col_species, row_guild,
-                                col_guild, metadata)
+        return BipartiteNetwork(
+            BitMatrix(W .> 0.0), row_species, col_species, row_guild,
+            col_guild, metadata
+        )
     else
-        return WeightedBipartiteNetwork(W, row_species, col_species, row_guild, col_guild,
-                                        metadata)
+        return WeightedBipartiteNetwork(
+            W, row_species, col_species, row_guild, col_guild,
+            metadata
+        )
     end
 end
 
@@ -145,20 +163,30 @@ When `binary=:auto` (default), returns a [`BipartiteNetwork`](@ref) if all entri
 ``\\{0, 1\\}`` and a [`WeightedBipartiteNetwork`](@ref) otherwise. Throws
 [`NetworkLoadError`](@ref) on malformed CSV syntax or non-numeric entries.
 """
-function parse_weboflife_csv(io_or_str; row_guild::Symbol=:plants,
-                             col_guild::Symbol=:pollinators, binary=:auto,
-                             metadata::AbstractDict=Dict{Symbol,Any}())
+function parse_weboflife_csv(
+        io_or_str; row_guild::Symbol = :plants,
+        col_guild::Symbol = :pollinators, binary = :auto,
+        metadata::AbstractDict = Dict{Symbol, Any}()
+    )
     text = _read_text_input(io_or_str)
     raw_lines = split(replace(text, "\r\n" => "\n", "\r" => "\n"), '\n')
     lines = String[String(strip(l)) for l in raw_lines if !isempty(strip(l))]
     length(lines) >= 2 ||
-        throw(NetworkLoadError(:weboflife,
-                               "CSV must contain a header row and at least one species row"))
+        throw(
+        NetworkLoadError(
+            :weboflife,
+            "CSV must contain a header row and at least one species row"
+        )
+    )
 
     header = _split_delimited_line(lines[1], ',')
     length(header) >= 2 ||
-        throw(NetworkLoadError(:weboflife,
-                               "CSV header must contain at least one column species"))
+        throw(
+        NetworkLoadError(
+            :weboflife,
+            "CSV header must contain at least one column species"
+        )
+    )
     col_species = String[isempty(h) ? "col_$j" : h for (j, h) in enumerate(header[2:end])]
     C = length(col_species)
     R = length(lines) - 1
@@ -168,14 +196,22 @@ function parse_weboflife_csv(io_or_str; row_guild::Symbol=:plants,
     for (i, line) in enumerate(@view lines[2:end])
         fields = _split_delimited_line(line, ',')
         length(fields) == C + 1 ||
-            throw(NetworkLoadError(:weboflife,
-                                   "row $i has $(length(fields)) columns, expected $(C + 1)"))
+            throw(
+            NetworkLoadError(
+                :weboflife,
+                "row $i has $(length(fields)) columns, expected $(C + 1)"
+            )
+        )
         row_species[i] = isempty(fields[1]) ? "row_$i" : fields[1]
         for j in 1:C
             val = tryparse(Float64, fields[j + 1])
             (val === nothing || !isfinite(val) || val < 0.0) &&
-                throw(NetworkLoadError(:weboflife,
-                                       "invalid weight $(repr(fields[j + 1])) at row $i, col $j"))
+                throw(
+                NetworkLoadError(
+                    :weboflife,
+                    "invalid weight $(repr(fields[j + 1])) at row $i, col $j"
+                )
+            )
             W[i, j] = val
         end
     end
@@ -183,39 +219,59 @@ function parse_weboflife_csv(io_or_str; row_guild::Symbol=:plants,
     meta = _copy_metadata(metadata)
     meta[:source] = :weboflife
     meta[:format] = :csv
-    return _build_bipartite_from_weights(W, row_species, col_species, row_guild, col_guild,
-                                         binary, meta)
+    return _build_bipartite_from_weights(
+        W, row_species, col_species, row_guild, col_guild,
+        binary, meta
+    )
 end
 
-function _parse_weboflife_edgelist(records, row_guild::Symbol, col_guild::Symbol, binary,
-                                   meta::Dict{Symbol,Any})
+function _parse_weboflife_edgelist(
+        records, row_guild::Symbol, col_guild::Symbol, binary,
+        meta::Dict{Symbol, Any}
+    )
     isempty(records) &&
         throw(NetworkLoadError(:weboflife, "JSON interaction list is empty"))
-    row_map = Dict{String,Int}()
-    col_map = Dict{String,Int}()
+    row_map = Dict{String, Int}()
+    col_map = Dict{String, Int}()
     row_names = String[]
     col_names = String[]
-    edges = Tuple{Int,Int,Float64}[]
+    edges = Tuple{Int, Int, Float64}[]
 
     for (idx, rec) in enumerate(records)
         rec isa AbstractDict ||
             throw(NetworkLoadError(:weboflife, "interaction record $idx must be an object"))
-        r_raw = get(rec, "species1",
-                    get(rec, "plant", get(rec, "row", get(rec, "row_species", nothing))))
-        c_raw = get(rec, "species2",
-                    get(rec, "pollinator",
-                        get(rec, "col", get(rec, "col_species", nothing))))
+        r_raw = get(
+            rec, "species1",
+            get(rec, "plant", get(rec, "row", get(rec, "row_species", nothing)))
+        )
+        c_raw = get(
+            rec, "species2",
+            get(
+                rec, "pollinator",
+                get(rec, "col", get(rec, "col_species", nothing))
+            )
+        )
         (r_raw === nothing || c_raw === nothing) &&
-            throw(NetworkLoadError(:weboflife,
-                                   "interaction record $idx missing species1/species2 keys"))
+            throw(
+            NetworkLoadError(
+                :weboflife,
+                "interaction record $idx missing species1/species2 keys"
+            )
+        )
         r_name = strip(String(r_raw))
         c_name = strip(String(c_raw))
-        w_raw = get(rec, "connection_strength",
-                    get(rec, "weight", get(rec, "frequency", get(rec, "value", 1.0))))
+        w_raw = get(
+            rec, "connection_strength",
+            get(rec, "weight", get(rec, "frequency", get(rec, "value", 1.0)))
+        )
         w = w_raw isa Number ? Float64(w_raw) : tryparse(Float64, String(w_raw))
         (w === nothing || !isfinite(w) || w < 0.0) &&
-            throw(NetworkLoadError(:weboflife,
-                                   "invalid connection strength $(repr(w_raw)) in record $idx"))
+            throw(
+            NetworkLoadError(
+                :weboflife,
+                "invalid connection strength $(repr(w_raw)) in record $idx"
+            )
+        )
 
         ri = get!(row_map, r_name) do
             push!(row_names, r_name)
@@ -232,8 +288,10 @@ function _parse_weboflife_edgelist(records, row_guild::Symbol, col_guild::Symbol
     for (ri, ci, w) in edges
         W[ri, ci] += w
     end
-    return _build_bipartite_from_weights(W, row_names, col_names, row_guild, col_guild,
-                                         binary, meta)
+    return _build_bipartite_from_weights(
+        W, row_names, col_names, row_guild, col_guild,
+        binary, meta
+    )
 end
 
 """
@@ -245,9 +303,11 @@ Parse a Web-of-Life JSON interaction payload in either matrix format
 (`{"interactions": [{"species1", "species2", "connection_strength"}]}` or top-level array).
 Throws [`NetworkLoadError`](@ref) on invalid JSON or missing fields.
 """
-function parse_weboflife_json(io_or_str; row_guild::Symbol=:plants,
-                              col_guild::Symbol=:pollinators, binary=:auto,
-                              metadata::AbstractDict=Dict{Symbol,Any}())
+function parse_weboflife_json(
+        io_or_str; row_guild::Symbol = :plants,
+        col_guild::Symbol = :pollinators, binary = :auto,
+        metadata::AbstractDict = Dict{Symbol, Any}()
+    )
     obj = _parse_json_safe(_read_text_input(io_or_str), :weboflife)
     meta = _copy_metadata(metadata)
     meta[:source] = :weboflife
@@ -264,38 +324,58 @@ function parse_weboflife_json(io_or_str; row_guild::Symbol=:plants,
         elseif haskey(obj, "matrix")
             mat_rows = obj["matrix"]
             (mat_rows isa AbstractVector && !isempty(mat_rows)) ||
-                throw(NetworkLoadError(:weboflife,
-                                       "JSON \"matrix\" must be a non-empty array"))
+                throw(
+                NetworkLoadError(
+                    :weboflife,
+                    "JSON \"matrix\" must be a non-empty array"
+                )
+            )
             R = length(mat_rows)
             C = length(mat_rows[1])
             C > 0 || throw(NetworkLoadError(:weboflife, "JSON \"matrix\" has 0 columns"))
             W = Matrix{Float64}(undef, R, C)
             for i in 1:R
                 length(mat_rows[i]) == C ||
-                    throw(NetworkLoadError(:weboflife,
-                                           "ragged matrix row $i in Web-of-Life JSON"))
+                    throw(
+                    NetworkLoadError(
+                        :weboflife,
+                        "ragged matrix row $i in Web-of-Life JSON"
+                    )
+                )
                 for j in 1:C
                     v = Float64(mat_rows[i][j])
                     (isfinite(v) && v >= 0.0) ||
-                        throw(NetworkLoadError(:weboflife,
-                                               "invalid matrix entry ($i, $j) = $v"))
+                        throw(
+                        NetworkLoadError(
+                            :weboflife,
+                            "invalid matrix entry ($i, $j) = $v"
+                        )
+                    )
                     W[i, j] = v
                 end
             end
             rs = haskey(obj, "row_species") ?
-                 String[String(x) for x in obj["row_species"]] :
-                 _default_species_labels(R, rg)
+                String[String(x) for x in obj["row_species"]] :
+                _default_species_labels(R, rg)
             cs = haskey(obj, "col_species") ?
-                 String[String(x) for x in obj["col_species"]] :
-                 _default_species_labels(C, cg)
+                String[String(x) for x in obj["col_species"]] :
+                _default_species_labels(C, cg)
             return _build_bipartite_from_weights(W, rs, cs, rg, cg, binary, meta)
         else
-            throw(NetworkLoadError(:weboflife,
-                                   "Web-of-Life JSON object must contain \"interactions\" or \"matrix\""))
+            throw(
+                NetworkLoadError(
+                    :weboflife,
+                    "Web-of-Life JSON object must contain \"interactions\" or \"matrix\""
+                )
+            )
         end
     else
-        throw(NetworkLoadError(:weboflife,
-                               "Web-of-Life JSON root must be an object or array"))
+        throw(
+            NetworkLoadError(
+                :weboflife,
+                "Web-of-Life JSON root must be an object or array"
+            )
+        )
     end
 end
 
@@ -304,7 +384,7 @@ end
 
 Load a Web-of-Life ecological network from a local CSV or JSON file at `path`.
 """
-function load_weboflife_network(path::AbstractString; format::Symbol=:auto, kwargs...)
+function load_weboflife_network(path::AbstractString; format::Symbol = :auto, kwargs...)
     isfile(path) ||
         throw(NetworkLoadError(:weboflife, "file not found: $path"))
     text = try
@@ -337,15 +417,17 @@ end
 Fetch a Web-of-Life ecological network over HTTP using stdlib `Downloads` and parse it.
 Throws [`NetworkLoadError`](@ref) if the network is unreachable or the payload is invalid.
 """
-function fetch_weboflife_network(network_name::AbstractString;
-                                 url::Union{Nothing,AbstractString}=nothing,
-                                 format::Symbol=:csv, kwargs...)
+function fetch_weboflife_network(
+        network_name::AbstractString;
+        url::Union{Nothing, AbstractString} = nothing,
+        format::Symbol = :csv, kwargs...
+    )
     target_url = url === nothing ?
-                 "https://www.web-of-life.es/download/$(network_name)_$(format == :json ? "json" : "csv").$(format)" :
-                 String(url)
+        "https://www.web-of-life.es/download/$(network_name)_$(format == :json ? "json" : "csv").$(format)" :
+        String(url)
     text = _download_text(target_url, :weboflife)
     return format === :json ? parse_weboflife_json(text; kwargs...) :
-           parse_weboflife_csv(text; kwargs...)
+        parse_weboflife_csv(text; kwargs...)
 end
 
 # ------------------------------------------------------------------------------
@@ -382,18 +464,20 @@ Parse a Mangal REST API v2 JSON payload (either a network object with `"nodes"` 
 
 Throws [`NetworkLoadError`](@ref) on invalid JSON or missing fields.
 """
-function parse_mangal_json(io_or_str; as::Symbol=:auto, binary=:auto,
-                           row_guild::Symbol=:plants, col_guild::Symbol=:pollinators,
-                           metadata::AbstractDict=Dict{Symbol,Any}())
+function parse_mangal_json(
+        io_or_str; as::Symbol = :auto, binary = :auto,
+        row_guild::Symbol = :plants, col_guild::Symbol = :pollinators,
+        metadata::AbstractDict = Dict{Symbol, Any}()
+    )
     as in (:auto, :bipartite, :multilayer) ||
         throw(NetworkDomainError(:as, as, "as must be :auto, :bipartite, or :multilayer"))
     obj = _parse_json_safe(_read_text_input(io_or_str), :mangal)
     meta = _copy_metadata(metadata)
     meta[:source] = :mangal
 
-    node_labels = Dict{Any,String}()
-    node_guilds = Dict{Any,Symbol}()
-    node_taxonomy = Dict{String,Any}()
+    node_labels = Dict{Any, String}()
+    node_guilds = Dict{Any, Symbol}()
+    node_taxonomy = Dict{String, Any}()
 
     interactions = if obj isa AbstractVector
         obj
@@ -424,12 +508,16 @@ function parse_mangal_json(io_or_str; as::Symbol=:auto, binary=:auto,
     end
 
     (interactions isa AbstractVector && !isempty(interactions)) ||
-        throw(NetworkLoadError(:mangal,
-                               "Mangal \"interactions\" must be a non-empty array"))
+        throw(
+        NetworkLoadError(
+            :mangal,
+            "Mangal \"interactions\" must be a non-empty array"
+        )
+    )
     isempty(node_taxonomy) || (meta[:taxonomy] = node_taxonomy)
 
     # Extract normalised edge list: (from_lbl, to_lbl, type_str, weight)
-    edges = Tuple{String,String,String,Float64}[]
+    edges = Tuple{String, String, String, Float64}[]
     types_seen = Set{String}()
     from_set = Set{String}()
     to_set = Set{String}()
@@ -440,8 +528,12 @@ function parse_mangal_json(io_or_str; as::Symbol=:auto, binary=:auto,
         nf = get(inter, "node_from", nothing)
         nt = get(inter, "node_to", nothing)
         (nf === nothing || nt === nothing) &&
-            throw(NetworkLoadError(:mangal,
-                                   "interaction entry $idx missing \"node_from\" or \"node_to\""))
+            throw(
+            NetworkLoadError(
+                :mangal,
+                "interaction entry $idx missing \"node_from\" or \"node_to\""
+            )
+        )
         from_lbl = if nf isa AbstractDict
             _mangal_node_label(nf, get(nf, "id", "from_$idx"))
         else
@@ -457,8 +549,12 @@ function parse_mangal_json(io_or_str; as::Symbol=:auto, binary=:auto,
         w = w_raw === nothing ? 1.0 :
             (w_raw isa Number ? Float64(w_raw) : tryparse(Float64, String(w_raw)))
         (w === nothing || !isfinite(w) || w < 0.0) &&
-            throw(NetworkLoadError(:mangal,
-                                   "invalid interaction value $(repr(w_raw)) at entry $idx"))
+            throw(
+            NetworkLoadError(
+                :mangal,
+                "invalid interaction value $(repr(w_raw)) at entry $idx"
+            )
+        )
         push!(edges, (from_lbl, to_lbl, itype, w))
         push!(types_seen, lowercase(strip(itype)))
         push!(from_set, from_lbl)
@@ -483,8 +579,10 @@ function parse_mangal_json(io_or_str; as::Symbol=:auto, binary=:auto,
         for (f, t, _, w) in edges
             W[rmap[t], cmap[f]] += w
         end
-        return _build_bipartite_from_weights(W, row_names, col_names, row_guild, col_guild,
-                                             binary, meta)
+        return _build_bipartite_from_weights(
+            W, row_names, col_names, row_guild, col_guild,
+            binary, meta
+        )
     else
         sp_set = union(from_set, to_set)
         for lbl in values(node_labels)
@@ -493,8 +591,8 @@ function parse_mangal_json(io_or_str; as::Symbol=:auto, binary=:auto,
         species = sort(collect(sp_set))
         smap = Dict(s => i for (i, s) in enumerate(species))
         S = length(species)
-        layer_mats = Dict{Symbol,Matrix{Float64}}()
-        layer_kinds = Dict{Symbol,Symbol}()
+        layer_mats = Dict{Symbol, Matrix{Float64}}()
+        layer_kinds = Dict{Symbol, Symbol}()
         for (f, t, itype, w) in edges
             lname, lkind = _map_interaction_layer(itype)
             M = get!(layer_mats, lname) do
@@ -512,7 +610,7 @@ function parse_mangal_json(io_or_str; as::Symbol=:auto, binary=:auto,
                 end
             end
         end
-        return MultilayerEcologicalNetwork(species, layer_mats; layer_kinds, metadata=meta)
+        return MultilayerEcologicalNetwork(species, layer_mats; layer_kinds, metadata = meta)
     end
 end
 
@@ -539,9 +637,11 @@ Fetch a Mangal ecological network by `network_id` over HTTP using stdlib `Downlo
 parse it via [`parse_mangal_json`](@ref). Throws [`NetworkLoadError`](@ref) on HTTP or
 parse failure.
 """
-function fetch_mangal_network(network_id::Integer;
-                              base_url::AbstractString="https://mangal.io/api/v2",
-                              kwargs...)
+function fetch_mangal_network(
+        network_id::Integer;
+        base_url::AbstractString = "https://mangal.io/api/v2",
+        kwargs...
+    )
     url = string(rstrip(base_url, '/'), "/interaction?network_id=", Int(network_id))
     text = _download_text(url, :mangal)
     return parse_mangal_json(text; kwargs...)
@@ -551,11 +651,13 @@ end
 # 3. GloBI (TSV & JSON)
 # ------------------------------------------------------------------------------
 
-function _globi_build_from_rows(rows::Vector{Tuple{String,String,String,Float64}};
-                                as::Symbol=:auto, binary=:auto,
-                                interaction_type::Union{Nothing,AbstractString}=nothing,
-                                row_guild::Symbol=:plants, col_guild::Symbol=:pollinators,
-                                meta::Dict{Symbol,Any}=Dict{Symbol,Any}())
+function _globi_build_from_rows(
+        rows::Vector{Tuple{String, String, String, Float64}};
+        as::Symbol = :auto, binary = :auto,
+        interaction_type::Union{Nothing, AbstractString} = nothing,
+        row_guild::Symbol = :plants, col_guild::Symbol = :pollinators,
+        meta::Dict{Symbol, Any} = Dict{Symbol, Any}()
+    )
     as in (:auto, :bipartite, :multilayer) ||
         throw(NetworkDomainError(:as, as, "as must be :auto, :bipartite, or :multilayer"))
     filtered = if interaction_type === nothing
@@ -589,14 +691,16 @@ function _globi_build_from_rows(rows::Vector{Tuple{String,String,String,Float64}
         for (src, _, tgt, w) in filtered
             W[rmap[tgt], cmap[src]] += w
         end
-        return _build_bipartite_from_weights(W, row_names, col_names, row_guild, col_guild,
-                                             binary, meta)
+        return _build_bipartite_from_weights(
+            W, row_names, col_names, row_guild, col_guild,
+            binary, meta
+        )
     else
         species = sort(collect(union(src_set, tgt_set)))
         smap = Dict(s => i for (i, s) in enumerate(species))
         S = length(species)
-        layer_mats = Dict{Symbol,Matrix{Float64}}()
-        layer_kinds = Dict{Symbol,Symbol}()
+        layer_mats = Dict{Symbol, Matrix{Float64}}()
+        layer_kinds = Dict{Symbol, Symbol}()
         for (src, itype, tgt, w) in filtered
             lname, lkind = _map_interaction_layer(itype)
             M = get!(layer_mats, lname) do
@@ -612,7 +716,7 @@ function _globi_build_from_rows(rows::Vector{Tuple{String,String,String,Float64}
                 end
             end
         end
-        return MultilayerEcologicalNetwork(species, layer_mats; layer_kinds, metadata=meta)
+        return MultilayerEcologicalNetwork(species, layer_mats; layer_kinds, metadata = meta)
     end
 end
 
@@ -629,16 +733,22 @@ present (or `as=:bipartite`), or a [`MultilayerEcologicalNetwork`](@ref) when mu
 interaction types span a shared species pool (or `as=:multilayer`). Throws
 [`NetworkLoadError`](@ref) on missing required columns or malformed weights.
 """
-function parse_globi_tsv(io_or_str; as::Symbol=:auto, binary=:auto,
-                         interaction_type::Union{Nothing,AbstractString}=nothing,
-                         row_guild::Symbol=:plants, col_guild::Symbol=:pollinators,
-                         metadata::AbstractDict=Dict{Symbol,Any}())
+function parse_globi_tsv(
+        io_or_str; as::Symbol = :auto, binary = :auto,
+        interaction_type::Union{Nothing, AbstractString} = nothing,
+        row_guild::Symbol = :plants, col_guild::Symbol = :pollinators,
+        metadata::AbstractDict = Dict{Symbol, Any}()
+    )
     text = _read_text_input(io_or_str)
     raw_lines = split(replace(text, "\r\n" => "\n", "\r" => "\n"), '\n')
     lines = String[String(l) for l in raw_lines if !isempty(strip(l))]
     length(lines) >= 2 ||
-        throw(NetworkLoadError(:globi,
-                               "GloBI TSV must contain a header row and at least one interaction row"))
+        throw(
+        NetworkLoadError(
+            :globi,
+            "GloBI TSV must contain a header row and at least one interaction row"
+        )
+    )
     header = _split_delimited_line(lines[1], '\t')
     col_idx = Dict(lowercase(h) => k for (k, h) in enumerate(header))
 
@@ -648,16 +758,24 @@ function parse_globi_tsv(io_or_str; as::Symbol=:auto, binary=:auto,
     w_col = get(col_idx, "weight", get(col_idx, "count", get(col_idx, "value", 0)))
 
     (src_col > 0 && int_col > 0 && tgt_col > 0) ||
-        throw(NetworkLoadError(:globi,
-                               "GloBI TSV header must include sourceTaxonName, interactionTypeName, and targetTaxonName"))
+        throw(
+        NetworkLoadError(
+            :globi,
+            "GloBI TSV header must include sourceTaxonName, interactionTypeName, and targetTaxonName"
+        )
+    )
 
-    rows = Tuple{String,String,String,Float64}[]
+    rows = Tuple{String, String, String, Float64}[]
     for (idx, line) in enumerate(@view lines[2:end])
         fields = _split_delimited_line(line, '\t')
         max_need = max(src_col, int_col, tgt_col, w_col)
         length(fields) >= max_need ||
-            throw(NetworkLoadError(:globi,
-                                   "GloBI TSV row $idx has $(length(fields)) columns, expected at least $max_need"))
+            throw(
+            NetworkLoadError(
+                :globi,
+                "GloBI TSV row $idx has $(length(fields)) columns, expected at least $max_need"
+            )
+        )
         src = fields[src_col]
         itype = fields[int_col]
         tgt = fields[tgt_col]
@@ -665,8 +783,12 @@ function parse_globi_tsv(io_or_str; as::Symbol=:auto, binary=:auto,
         w = if w_col > 0 && !isempty(fields[w_col])
             parsed = tryparse(Float64, fields[w_col])
             (parsed === nothing || !isfinite(parsed) || parsed < 0.0) &&
-                throw(NetworkLoadError(:globi,
-                                       "invalid weight $(repr(fields[w_col])) at GloBI TSV row $idx"))
+                throw(
+                NetworkLoadError(
+                    :globi,
+                    "invalid weight $(repr(fields[w_col])) at GloBI TSV row $idx"
+                )
+            )
             parsed
         else
             1.0
@@ -677,8 +799,10 @@ function parse_globi_tsv(io_or_str; as::Symbol=:auto, binary=:auto,
     meta = _copy_metadata(metadata)
     meta[:source] = :globi
     meta[:format] = :tsv
-    return _globi_build_from_rows(rows; as, binary, interaction_type, row_guild, col_guild,
-                                  meta)
+    return _globi_build_from_rows(
+        rows; as, binary, interaction_type, row_guild, col_guild,
+        meta
+    )
 end
 
 """
@@ -688,12 +812,14 @@ end
 Parse a GloBI JSON response in either columnar API format (`{"columns": [...], "data": [[...]]}`)
 or array-of-objects format (`[{"source_taxon_name", "interaction_type", "target_taxon_name"}]`).
 """
-function parse_globi_json(io_or_str; as::Symbol=:auto, binary=:auto,
-                          interaction_type::Union{Nothing,AbstractString}=nothing,
-                          row_guild::Symbol=:plants, col_guild::Symbol=:pollinators,
-                          metadata::AbstractDict=Dict{Symbol,Any}())
+function parse_globi_json(
+        io_or_str; as::Symbol = :auto, binary = :auto,
+        interaction_type::Union{Nothing, AbstractString} = nothing,
+        row_guild::Symbol = :plants, col_guild::Symbol = :pollinators,
+        metadata::AbstractDict = Dict{Symbol, Any}()
+    )
     obj = _parse_json_safe(_read_text_input(io_or_str), :globi)
-    rows = Tuple{String,String,String,Float64}[]
+    rows = Tuple{String, String, String, Float64}[]
 
     if obj isa AbstractDict && haskey(obj, "columns") && haskey(obj, "data")
         cols = [lowercase(strip(String(c))) for c in obj["columns"]]
@@ -703,8 +829,12 @@ function parse_globi_json(io_or_str; as::Symbol=:auto, binary=:auto,
         tc = get(cmap, "target_taxon_name", get(cmap, "targettaxonname", 0))
         wc = get(cmap, "weight", get(cmap, "count", get(cmap, "number_of_interactions", 0)))
         (sc > 0 && ic > 0 && tc > 0) ||
-            throw(NetworkLoadError(:globi,
-                                   "GloBI JSON columns must contain source_taxon_name, interaction_type, and target_taxon_name"))
+            throw(
+            NetworkLoadError(
+                :globi,
+                "GloBI JSON columns must contain source_taxon_name, interaction_type, and target_taxon_name"
+            )
+        )
         for (idx, row) in enumerate(obj["data"])
             row isa AbstractVector ||
                 throw(NetworkLoadError(:globi, "GloBI JSON data row $idx must be an array"))
@@ -724,27 +854,45 @@ function parse_globi_json(io_or_str; as::Symbol=:auto, binary=:auto,
             int_raw = get(rec, "interaction_type", get(rec, "interactionTypeName", nothing))
             tgt_raw = get(rec, "target_taxon_name", get(rec, "targetTaxonName", nothing))
             (src_raw === nothing || int_raw === nothing || tgt_raw === nothing) &&
-                throw(NetworkLoadError(:globi,
-                                       "GloBI JSON record $idx missing source/interaction/target taxon fields"))
+                throw(
+                NetworkLoadError(
+                    :globi,
+                    "GloBI JSON record $idx missing source/interaction/target taxon fields"
+                )
+            )
             w_raw = get(rec, "weight", get(rec, "count", 1.0))
             w = w_raw === nothing ? 1.0 : Float64(w_raw)
             (isfinite(w) && w >= 0.0) ||
-                throw(NetworkLoadError(:globi,
-                                       "invalid weight $w at GloBI JSON record $idx"))
-            push!(rows,
-                  (strip(String(src_raw)), strip(String(int_raw)), strip(String(tgt_raw)),
-                   w))
+                throw(
+                NetworkLoadError(
+                    :globi,
+                    "invalid weight $w at GloBI JSON record $idx"
+                )
+            )
+            push!(
+                rows,
+                (
+                    strip(String(src_raw)), strip(String(int_raw)), strip(String(tgt_raw)),
+                    w,
+                )
+            )
         end
     else
-        throw(NetworkLoadError(:globi,
-                               "GloBI JSON must be a {\"columns\", \"data\"} object or array of records"))
+        throw(
+            NetworkLoadError(
+                :globi,
+                "GloBI JSON must be a {\"columns\", \"data\"} object or array of records"
+            )
+        )
     end
 
     meta = _copy_metadata(metadata)
     meta[:source] = :globi
     meta[:format] = :json
-    return _globi_build_from_rows(rows; as, binary, interaction_type, row_guild, col_guild,
-                                  meta)
+    return _globi_build_from_rows(
+        rows; as, binary, interaction_type, row_guild, col_guild,
+        meta
+    )
 end
 
 """
@@ -752,7 +900,7 @@ end
 
 Load a GloBI interaction dataset from a local TSV or JSON file at `path`.
 """
-function load_globi_network(path::AbstractString; format::Symbol=:auto, kwargs...)
+function load_globi_network(path::AbstractString; format::Symbol = :auto, kwargs...)
     isfile(path) || throw(NetworkLoadError(:globi, "file not found: $path"))
     text = try
         read(path, String)
@@ -786,10 +934,12 @@ Fetch biotic interaction records from the GloBI REST API over HTTP using stdlib 
 and parse them via [`parse_globi_json`](@ref). Throws [`NetworkLoadError`](@ref) on HTTP
 or parse failure.
 """
-function fetch_globi_network(; source_taxon::Union{Nothing,AbstractString}=nothing,
-                             target_taxon::Union{Nothing,AbstractString}=nothing,
-                             interaction_type::Union{Nothing,AbstractString}=nothing,
-                             url::Union{Nothing,AbstractString}=nothing, kwargs...)
+function fetch_globi_network(;
+        source_taxon::Union{Nothing, AbstractString} = nothing,
+        target_taxon::Union{Nothing, AbstractString} = nothing,
+        interaction_type::Union{Nothing, AbstractString} = nothing,
+        url::Union{Nothing, AbstractString} = nothing, kwargs...
+    )
     target_url = if url !== nothing
         String(url)
     else
@@ -798,8 +948,12 @@ function fetch_globi_network(; source_taxon::Union{Nothing,AbstractString}=nothi
         target_taxon !== nothing && push!(params, "targetTaxon=$(target_taxon)")
         interaction_type !== nothing && push!(params, "interactionType=$(interaction_type)")
         isempty(params) &&
-            throw(NetworkLoadError(:globi,
-                                   "provide url or at least one of source_taxon, target_taxon, interaction_type"))
+            throw(
+            NetworkLoadError(
+                :globi,
+                "provide url or at least one of source_taxon, target_taxon, interaction_type"
+            )
+        )
         "https://api.globalbioticinteractions.org/interaction?" * join(params, "&")
     end
     text = _download_text(target_url, :globi)
@@ -813,8 +967,12 @@ end
 function _parse_multilayer_json(text::String)
     obj = _parse_json_safe(text, :bundled)
     (obj isa AbstractDict && haskey(obj, "species") && haskey(obj, "layers")) ||
-        throw(NetworkLoadError(:bundled,
-                               "multilayer JSON must contain \"species\" and \"layers\""))
+        throw(
+        NetworkLoadError(
+            :bundled,
+            "multilayer JSON must contain \"species\" and \"layers\""
+        )
+    )
     species = String[String(s) for s in obj["species"]]
     S = length(species)
     smap = Dict(s => i for (i, s) in enumerate(species))
@@ -830,9 +988,9 @@ function _parse_multilayer_json(text::String)
             w = length(edge) >= 3 ? Float64(edge[3]) : 1.0
             M[u, v] += w
         end
-        lmeta = Dict{Symbol,Any}()
+        lmeta = Dict{Symbol, Any}()
         haskey(lobj, "description") && (lmeta[:description] = String(lobj["description"]))
-        push!(layers, InteractionLayer(lname, M; kind=lkind, directed=ldir, metadata=lmeta))
+        push!(layers, InteractionLayer(lname, M; kind = lkind, directed = ldir, metadata = lmeta))
     end
     coupling = if haskey(obj, "interlayer_coupling")
         rows = obj["interlayer_coupling"]
@@ -845,11 +1003,13 @@ function _parse_multilayer_json(text::String)
     else
         nothing
     end
-    meta = Dict{Symbol,Any}(:source => :bundled)
+    meta = Dict{Symbol, Any}(:source => :bundled)
     haskey(obj, "name") && (meta[:name] = String(obj["name"]))
     haskey(obj, "reference") && (meta[:reference] = String(obj["reference"]))
-    return MultilayerEcologicalNetwork(species, layers; interlayer_coupling=coupling,
-                                       metadata=meta)
+    return MultilayerEcologicalNetwork(
+        species, layers; interlayer_coupling = coupling,
+        metadata = meta
+    )
 end
 
 """
@@ -875,20 +1035,24 @@ Load one of the realistic offline ecological network fixtures bundled in `data/f
 """
 function load_bundled_network(name::Symbol; kwargs...)
     haskey(_BUNDLED_FIXTURES, name) ||
-        throw(NetworkLoadError(:bundled,
-                               "unknown bundled network :$name (available: $(bundled_network_names()))"))
+        throw(
+        NetworkLoadError(
+            :bundled,
+            "unknown bundled network :$name (available: $(bundled_network_names()))"
+        )
+    )
     fname, kind = _BUNDLED_FIXTURES[name]
     path = normpath(joinpath(@__DIR__, "..", "data", "fixtures", fname))
     isfile(path) ||
         throw(NetworkLoadError(:bundled, "bundled fixture file missing at $path"))
     if kind === :weboflife_csv
-        return load_weboflife_network(path; format=:csv, kwargs...)
+        return load_weboflife_network(path; format = :csv, kwargs...)
     elseif kind === :weboflife_json
-        return load_weboflife_network(path; format=:json, kwargs...)
+        return load_weboflife_network(path; format = :json, kwargs...)
     elseif kind === :mangal_json
         return load_mangal_network(path; kwargs...)
     elseif kind === :globi_tsv
-        return load_globi_network(path; format=:tsv, kwargs...)
+        return load_globi_network(path; format = :tsv, kwargs...)
     elseif kind === :multilayer_json
         return _parse_multilayer_json(read(path, String))
     else

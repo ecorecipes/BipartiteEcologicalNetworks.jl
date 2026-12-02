@@ -51,30 +51,30 @@ module BipartiteEcologicalNetworks
 
 using Downloads: Downloads
 using EcologicalInterfaces: EcologicalInterfaces, AbstractEcologicalAction,
-                            AbstractResilienceDefinition, AbstractUtility,
-                            AsymptoticResilience, NoIntervention, RecoveryDebtResilience,
-                            ResilienceEstimate, StructuralStabilityResilience,
-                            TransientReactivity, apply_action, evaluate_resilience,
-                            final_abundance, no_intervention, outcome, simulate,
-                            species_trajectory, with_parameters
+    AbstractResilienceDefinition, AbstractUtility,
+    AsymptoticResilience, NoIntervention, RecoveryDebtResilience,
+    ResilienceEstimate, StructuralStabilityResilience,
+    TransientReactivity, apply_action, evaluate_resilience,
+    final_abundance, no_intervention, outcome, simulate,
+    species_trajectory, with_parameters
 using JSON: JSON
 using LinearAlgebra: I, LowerTriangular, Symmetric, cholesky, dot, eigvals, issuccess, lu,
-                     norm
+    norm
 using Random: AbstractRNG, Xoshiro, shuffle, shuffle!
 using Statistics: mean, std
 using Tables: Tables
 
 # Errors
 export BipartiteNetworkError, NetworkDomainError, NetworkLoadError,
-       MutualismDynamicsError, MissingNetworkExtensionError
+    MutualismDynamicsError, MissingNetworkExtensionError
 
 # Core data structures & helpers
 export AbstractBipartiteNetwork, BipartiteNetwork, WeightedBipartiteNetwork,
-       InteractionLayer, MultilayerEcologicalNetwork, as_binary, as_weighted, n_rows,
-       n_cols, n_links, n_species, n_layers, layer_names, get_layer, incidence_matrix,
-       weight_matrix, bipartite_connectance, network_connectance, row_degrees, col_degrees,
-       row_strengths, col_strengths, degree_distribution, interaction_strengths,
-       projection, connected_components, is_connected, prune_isolated
+    InteractionLayer, MultilayerEcologicalNetwork, as_binary, as_weighted, n_rows,
+    n_cols, n_links, n_species, n_layers, layer_names, get_layer, incidence_matrix,
+    weight_matrix, bipartite_connectance, network_connectance, row_degrees, col_degrees,
+    row_strengths, col_strengths, degree_distribution, interaction_strengths,
+    projection, connected_components, is_connected, prune_isolated
 
 # Nestedness & null models
 export nodf, wnodf, null_network, NullModelZScore, metric_zscore, nestedness_zscore
@@ -87,30 +87,30 @@ export bipartite_modularity, detect_bipartite_modules
 
 # Mutualistic ODEs, behavioural rewiring, structural stability & tipping
 export MutualisticODEParams, MutualisticModel, MutualisticSimulation,
-       BehaviouralRewiring, TippingAnalysisResult, mutualistic_rhs!,
-       rewire_mutualistic_model, simulate_mutualism, mutualistic_jacobian,
-       mutualistic_equilibrium, mutualistic_feasibility_domain, structural_stability,
-       pollinator_decline_tipping
+    BehaviouralRewiring, TippingAnalysisResult, mutualistic_rhs!,
+    rewire_mutualistic_model, simulate_mutualism, mutualistic_jacobian,
+    mutualistic_equilibrium, mutualistic_feasibility_domain, structural_stability,
+    pollinator_decline_tipping
 
 # Multilayer metrics, ODE dynamics & cascades
 export layer_connectance, multilayer_connectance, multiplex_degree,
-       interlayer_degree_correlation, multilayer_overlap, layer_participation_coefficient,
-       multilayer_centrality, MultilayerODEParams, MultilayerSimulation,
-       MultilayerScenarioProblem, multilayer_rhs!, multilayer_jacobian,
-       simulate_multilayer, secondary_extinctions
+    interlayer_degree_correlation, multilayer_overlap, layer_participation_coefficient,
+    multilayer_centrality, MultilayerODEParams, MultilayerSimulation,
+    MultilayerScenarioProblem, multilayer_rhs!, multilayer_jacobian,
+    simulate_multilayer, secondary_extinctions
 
 # Empirical loaders & bundled fixtures
 export parse_weboflife_csv, parse_weboflife_json, load_weboflife_network,
-       fetch_weboflife_network, parse_mangal_json, load_mangal_network,
-       fetch_mangal_network, parse_globi_tsv, parse_globi_json, load_globi_network,
-       fetch_globi_network, load_bundled_network, bundled_network_names
+    fetch_weboflife_network, parse_mangal_json, load_mangal_network,
+    fetch_mangal_network, parse_globi_tsv, parse_globi_json, load_globi_network,
+    fetch_globi_network, load_bundled_network, bundled_network_names
 
 # Actions, EcologicalInterfaces trajectory verbs & weak-dependency extension hooks
 export PollinatorHabitatRestoration, InvasiveSpeciesRemoval, PesticideReduction,
-       NetworkManagementAction, network_utility, mutualistic_decision_problem,
-       multilayer_decision_problem, to_community_jacobian, to_interaction_matrix,
-       extract_foodweb, embed_foodweb, network_resilience_profile,
-       species_trajectory, final_abundance
+    NetworkManagementAction, network_utility, mutualistic_decision_problem,
+    multilayer_decision_problem, to_community_jacobian, to_interaction_matrix,
+    extract_foodweb, embed_foodweb, network_resilience_profile,
+    species_trajectory, final_abundance
 
 include("errors.jl")
 include("types.jl")

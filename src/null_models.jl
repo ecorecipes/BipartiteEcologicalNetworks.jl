@@ -1,6 +1,6 @@
 # Null models for binary and quantitative bipartite networks, and z-score significance tests.
 
-function _is_integer_matrix(W::AbstractMatrix{Float64}; tol::Float64=1e-9)
+function _is_integer_matrix(W::AbstractMatrix{Float64}; tol::Float64 = 1.0e-9)
     @inbounds for x in W
         abs(x - round(x)) <= tol || return false
     end
@@ -20,8 +20,10 @@ end
 
 # Exact univariate Hypergeometric sampler:
 # K successes in population N_pop, drawing n items without replacement.
-function _rand_hypergeometric(rng::AbstractRNG, K::Int, N_pop::Int, n::Int,
-                              lfact::Vector{Float64})
+function _rand_hypergeometric(
+        rng::AbstractRNG, K::Int, N_pop::Int, n::Int,
+        lfact::Vector{Float64}
+    )
     lo = max(0, n - (N_pop - K))
     hi = min(n, K)
     lo == hi && return lo
@@ -29,8 +31,10 @@ function _rand_hypergeometric(rng::AbstractRNG, K::Int, N_pop::Int, n::Int,
     mode = clamp(floor(Int, ((n + 1) * (K + 1)) / (N_pop + 2)), lo, hi)
     log_denom = lfact[N_pop + 1] - lfact[n + 1] - lfact[N_pop - n + 1]
     log_pmf_mode = (lfact[K + 1] - lfact[mode + 1] - lfact[K - mode + 1]) +
-                   (lfact[N_pop - K + 1] - lfact[n - mode + 1] -
-                    lfact[N_pop - K - n + mode + 1]) - log_denom
+        (
+        lfact[N_pop - K + 1] - lfact[n - mode + 1] -
+            lfact[N_pop - K - n + mode + 1]
+    ) - log_denom
     p_mode = exp(log_pmf_mode)
 
     u = rand(rng)
@@ -173,8 +177,10 @@ function _curveball_binary(rng::AbstractRNG, B::BitMatrix, n_swaps::Int)
 end
 
 # Quantitative checkerboard trading preserving exact row & column sums and non-negativity
-function _quantitative_swap(rng::AbstractRNG, W::Matrix{Float64}, n_swaps::Int,
-                            integer_mode::Bool)
+function _quantitative_swap(
+        rng::AbstractRNG, W::Matrix{Float64}, n_swaps::Int,
+        integer_mode::Bool
+    )
     R, C = size(W)
     out = copy(W)
     (R < 2 || C < 2) && return out
@@ -195,8 +201,8 @@ function _quantitative_swap(rng::AbstractRNG, W::Matrix{Float64}, n_swaps::Int,
         d_max - d_min <= 0.0 && continue
 
         delta = if integer_mode
-            lo = -floor(Int, min(a, d) + 1e-9)
-            hi = floor(Int, min(b, c) + 1e-9)
+            lo = -floor(Int, min(a, d) + 1.0e-9)
+            hi = floor(Int, min(b, c) + 1.0e-9)
             lo >= hi && continue
             Float64(rand(rng, lo:hi))
         else
@@ -231,8 +237,8 @@ function _vazquez_weighted(rng::AbstractRNG, W::Matrix{Float64})
     out = zeros(Float64, R, C)
     L == 0 && return out
     tot_w = sum(W)
-    rs = vec(sum(W; dims=2))
-    cs = vec(sum(W; dims=1))
+    rs = vec(sum(W; dims = 2))
+    cs = vec(sum(W; dims = 1))
     active_r = findall(>(0.0), rs)
     active_c = findall(>(0.0), cs)
 
@@ -317,12 +323,12 @@ function _vazquez_weighted(rng::AbstractRNG, W::Matrix{Float64})
     end
 
     # Step 3: distribute interaction weight across chosen links
-    active_cells = Tuple{Int,Int}[]
+    active_cells = Tuple{Int, Int}[]
     cell_probs = Float64[]
     @inbounds for j in 1:C, i in 1:R
         if chosen[i, j]
             push!(active_cells, (i, j))
-            push!(cell_probs, max(P[i, j], 1e-12))
+            push!(cell_probs, max(P[i, j], 1.0e-12))
         end
     end
 
@@ -343,8 +349,10 @@ function _vazquez_weighted(rng::AbstractRNG, W::Matrix{Float64})
         end
     else
         # Continuous weights: allocate positive mass proportional to P[i,j] with exponential jitter
-        raw = Float64[cell_probs[k] * (-log(max(rand(rng), 1e-15)))
-                      for k in eachindex(active_cells)]
+        raw = Float64[
+            cell_probs[k] * (-log(max(rand(rng), 1.0e-15)))
+                for k in eachindex(active_cells)
+        ]
         s = sum(raw)
         scale = s > 0.0 ? tot_w / s : tot_w / length(active_cells)
         for (k, (i, j)) in enumerate(active_cells)
@@ -374,8 +382,10 @@ Generate a randomised null bipartite network preserving specified structural con
 - `:vazquez`: Vázquez et al. (2007) quantitative null model preserving exact connectance
   (number of non-zero links), total interaction weight, and non-empty active margins.
 """
-function null_network(net::BipartiteNetwork; method::Symbol=:fixed_fixed,
-                      rng::AbstractRNG=Xoshiro(1), n_swaps::Union{Nothing,Integer}=nothing)
+function null_network(
+        net::BipartiteNetwork; method::Symbol = :fixed_fixed,
+        rng::AbstractRNG = Xoshiro(1), n_swaps::Union{Nothing, Integer} = nothing
+    )
     R, C = size(net.incidence)
     if method === :equiprobable
         L = n_links(net)
@@ -387,8 +397,10 @@ function null_network(net::BipartiteNetwork; method::Symbol=:fixed_fixed,
             idx[k], idx[pick] = idx[pick], idx[k]
             B[idx[k]] = true
         end
-        return BipartiteNetwork(B, copy(net.row_species), copy(net.col_species),
-                                net.row_guild, net.col_guild, copy(net.metadata))
+        return BipartiteNetwork(
+            B, copy(net.row_species), copy(net.col_species),
+            net.row_guild, net.col_guild, copy(net.metadata)
+        )
     elseif method === :proportional
         rdeg = row_degrees(net)
         cdeg = col_degrees(net)
@@ -397,48 +409,64 @@ function null_network(net::BipartiteNetwork; method::Symbol=:fixed_fixed,
             pij = 0.5 * (rdeg[i] / C + cdeg[j] / R)
             B[i, j] = rand(rng) < pij
         end
-        return BipartiteNetwork(B, copy(net.row_species), copy(net.col_species),
-                                net.row_guild, net.col_guild, copy(net.metadata))
+        return BipartiteNetwork(
+            B, copy(net.row_species), copy(net.col_species),
+            net.row_guild, net.col_guild, copy(net.metadata)
+        )
     elseif method === :fixed_fixed
         sw = n_swaps === nothing ? max(5 * R, 500) : Int(n_swaps)
         sw >= 0 || throw(NetworkDomainError(:n_swaps, sw, "n_swaps must be >= 0"))
         B = _curveball_binary(rng, net.incidence, sw)
-        return BipartiteNetwork(B, copy(net.row_species), copy(net.col_species),
-                                net.row_guild, net.col_guild, copy(net.metadata))
+        return BipartiteNetwork(
+            B, copy(net.row_species), copy(net.col_species),
+            net.row_guild, net.col_guild, copy(net.metadata)
+        )
     elseif method === :vazquez
         W_null = _vazquez_weighted(rng, Matrix{Float64}(net.incidence))
-        return BipartiteNetwork(BitMatrix(W_null .> 0.0), copy(net.row_species),
-                                copy(net.col_species), net.row_guild, net.col_guild,
-                                copy(net.metadata))
+        return BipartiteNetwork(
+            BitMatrix(W_null .> 0.0), copy(net.row_species),
+            copy(net.col_species), net.row_guild, net.col_guild,
+            copy(net.metadata)
+        )
     elseif method === :patefield
         r = row_degrees(net)
         c = col_degrees(net)
         W_null = _patefield_integer(rng, r, c)
-        return BipartiteNetwork(BitMatrix(W_null .> 0.0), copy(net.row_species),
-                                copy(net.col_species), net.row_guild, net.col_guild,
-                                copy(net.metadata))
+        return BipartiteNetwork(
+            BitMatrix(W_null .> 0.0), copy(net.row_species),
+            copy(net.col_species), net.row_guild, net.col_guild,
+            copy(net.metadata)
+        )
     else
-        throw(NetworkDomainError(:method, method,
-                                 "method must be :equiprobable, :proportional, :fixed_fixed, :patefield, or :vazquez"))
+        throw(
+            NetworkDomainError(
+                :method, method,
+                "method must be :equiprobable, :proportional, :fixed_fixed, :patefield, or :vazquez"
+            )
+        )
     end
 end
 
-function null_network(net::WeightedBipartiteNetwork; method::Symbol=:patefield,
-                      rng::AbstractRNG=Xoshiro(1), n_swaps::Union{Nothing,Integer}=nothing)
+function null_network(
+        net::WeightedBipartiteNetwork; method::Symbol = :patefield,
+        rng::AbstractRNG = Xoshiro(1), n_swaps::Union{Nothing, Integer} = nothing
+    )
     R, C = size(net.weights)
     W = net.weights
     if method === :equiprobable
         vals = collect(vec(W))
         shuffle!(rng, vals)
-        return WeightedBipartiteNetwork(reshape(vals, R, C), copy(net.row_species),
-                                        copy(net.col_species), net.row_guild, net.col_guild,
-                                        copy(net.metadata))
+        return WeightedBipartiteNetwork(
+            reshape(vals, R, C), copy(net.row_species),
+            copy(net.col_species), net.row_guild, net.col_guild,
+            copy(net.metadata)
+        )
     elseif method === :proportional
         tot = sum(W)
         out = zeros(Float64, R, C)
         if tot > 0.0
-            rs = vec(sum(W; dims=2))
-            cs = vec(sum(W; dims=1))
+            rs = vec(sum(W; dims = 2))
+            cs = vec(sum(W; dims = 1))
             probs = Vector{Float64}(undef, R * C)
             k = 0
             @inbounds for j in 1:C, i in 1:R
@@ -454,8 +482,10 @@ function null_network(net::WeightedBipartiteNetwork; method::Symbol=:patefield,
                     out[idx] += 1.0
                 end
             else
-                raw = Float64[probs[idx] * (-log(max(rand(rng), 1e-15)))
-                              for idx in 1:(R * C)]
+                raw = Float64[
+                    probs[idx] * (-log(max(rand(rng), 1.0e-15)))
+                        for idx in 1:(R * C)
+                ]
                 s = sum(raw)
                 if s > 0.0
                     @inbounds for idx in 1:(R * C)
@@ -464,14 +494,18 @@ function null_network(net::WeightedBipartiteNetwork; method::Symbol=:patefield,
                 end
             end
         end
-        return WeightedBipartiteNetwork(out, copy(net.row_species), copy(net.col_species),
-                                        net.row_guild, net.col_guild, copy(net.metadata))
+        return WeightedBipartiteNetwork(
+            out, copy(net.row_species), copy(net.col_species),
+            net.row_guild, net.col_guild, copy(net.metadata)
+        )
     elseif method === :fixed_fixed
         sw = n_swaps === nothing ? max(10 * R * C, 1000) : Int(n_swaps)
         sw >= 0 || throw(NetworkDomainError(:n_swaps, sw, "n_swaps must be >= 0"))
         out = _quantitative_swap(rng, W, sw, _is_integer_matrix(W))
-        return WeightedBipartiteNetwork(out, copy(net.row_species), copy(net.col_species),
-                                        net.row_guild, net.col_guild, copy(net.metadata))
+        return WeightedBipartiteNetwork(
+            out, copy(net.row_species), copy(net.col_species),
+            net.row_guild, net.col_guild, copy(net.metadata)
+        )
     elseif method === :patefield
         out = if _is_integer_matrix(W)
             r = Int[round(Int, sum(@view W[i, :])) for i in 1:R]
@@ -481,15 +515,23 @@ function null_network(net::WeightedBipartiteNetwork; method::Symbol=:patefield,
             sw = n_swaps === nothing ? max(10 * R * C, 1000) : Int(n_swaps)
             _quantitative_swap(rng, W, sw, false)
         end
-        return WeightedBipartiteNetwork(out, copy(net.row_species), copy(net.col_species),
-                                        net.row_guild, net.col_guild, copy(net.metadata))
+        return WeightedBipartiteNetwork(
+            out, copy(net.row_species), copy(net.col_species),
+            net.row_guild, net.col_guild, copy(net.metadata)
+        )
     elseif method === :vazquez
         out = _vazquez_weighted(rng, W)
-        return WeightedBipartiteNetwork(out, copy(net.row_species), copy(net.col_species),
-                                        net.row_guild, net.col_guild, copy(net.metadata))
+        return WeightedBipartiteNetwork(
+            out, copy(net.row_species), copy(net.col_species),
+            net.row_guild, net.col_guild, copy(net.metadata)
+        )
     else
-        throw(NetworkDomainError(:method, method,
-                                 "method must be :equiprobable, :proportional, :fixed_fixed, :patefield, or :vazquez"))
+        throw(
+            NetworkDomainError(
+                :method, method,
+                "method must be :equiprobable, :proportional, :fixed_fixed, :patefield, or :vazquez"
+            )
+        )
     end
 end
 
@@ -523,10 +565,14 @@ null networks drawn with [`null_network`](@ref), returning a [`NullModelZScore`]
 with standardised effect size ``z = (x_{\\text{obs}} - \\mu_{\\text{null}}) / \\sigma_{\\text{null}}``
 and empirical one-sided and two-sided p-values.
 """
-function metric_zscore(f, net::AbstractBipartiteNetwork; n_null::Integer=99,
-                       method::Symbol=(net isa WeightedBipartiteNetwork ? :patefield :
-                                       :fixed_fixed), rng::AbstractRNG=Xoshiro(1),
-                       n_swaps::Union{Nothing,Integer}=nothing)
+function metric_zscore(
+        f, net::AbstractBipartiteNetwork; n_null::Integer = 99,
+        method::Symbol = (
+            net isa WeightedBipartiteNetwork ? :patefield :
+                :fixed_fixed
+        ), rng::AbstractRNG = Xoshiro(1),
+        n_swaps::Union{Nothing, Integer} = nothing
+    )
     nn = Int(n_null)
     nn >= 2 || throw(NetworkDomainError(:n_null, n_null, "n_null must be >= 2"))
     obs = Float64(f(net))
@@ -536,7 +582,7 @@ function metric_zscore(f, net::AbstractBipartiteNetwork; n_null::Integer=99,
         vals[k] = Float64(f(null_net))
     end
     mu = mean(vals)
-    sd = std(vals; corrected=true)
+    sd = std(vals; corrected = true)
     z = sd > 0.0 ? (obs - mu) / sd : NaN
     p_up = (1 + count(>=(obs), vals)) / (nn + 1)
     p_lo = (1 + count(<=(obs), vals)) / (nn + 1)
@@ -551,12 +597,14 @@ end
 Compute the null-model z-score and empirical p-values for nestedness ([`nodf`](@ref) when
 `weighted=false`, or [`wnodf`](@ref) when `weighted=true`).
 """
-function nestedness_zscore(net::AbstractBipartiteNetwork;
-                           weighted::Bool=(net isa WeightedBipartiteNetwork),
-                           n_null::Integer=99,
-                           method::Symbol=(weighted ? :patefield : :fixed_fixed),
-                           rng::AbstractRNG=Xoshiro(1),
-                           n_swaps::Union{Nothing,Integer}=nothing)
+function nestedness_zscore(
+        net::AbstractBipartiteNetwork;
+        weighted::Bool = (net isa WeightedBipartiteNetwork),
+        n_null::Integer = 99,
+        method::Symbol = (weighted ? :patefield : :fixed_fixed),
+        rng::AbstractRNG = Xoshiro(1),
+        n_swaps::Union{Nothing, Integer} = nothing
+    )
     fn = weighted ? (x -> wnodf(x).total) : (x -> nodf(x).total)
     return metric_zscore(fn, net; n_null, method, rng, n_swaps)
 end

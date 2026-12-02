@@ -32,8 +32,10 @@
     @test :facilitative in layer_names(globi_ml)
     @test :competitive in layer_names(globi_ml)
 
-    globi_bip = load_bundled_network(:globi_interactions; interaction_type="pollinates",
-                                     as=:bipartite)
+    globi_bip = load_bundled_network(
+        :globi_interactions; interaction_type = "pollinates",
+        as = :bipartite
+    )
     @test globi_bip isa WeightedBipartiteNetwork
     @test n_rows(globi_bip) == 4 && n_cols(globi_bip) == 3
 
@@ -97,9 +99,13 @@
     @test_throws NetworkLoadError load_weboflife_network("/nonexistent_path_xyz.csv")
     @test_throws NetworkLoadError load_mangal_network("/nonexistent_path_xyz.json")
     @test_throws NetworkLoadError load_globi_network("/nonexistent_path_xyz.tsv")
-    @test_throws NetworkLoadError fetch_weboflife_network("demo";
-                                                          url="file:///nonexistent_xyz.csv")
-    @test_throws NetworkLoadError fetch_mangal_network(1;
-                                                       base_url="file:///nonexistent_xyz")
-    @test_throws NetworkLoadError fetch_globi_network(; url="file:///nonexistent_xyz.json")
+    @test_throws NetworkLoadError fetch_weboflife_network(
+        "demo";
+        url = "file:///nonexistent_xyz.csv"
+    )
+    @test_throws NetworkLoadError fetch_mangal_network(
+        1;
+        base_url = "file:///nonexistent_xyz"
+    )
+    @test_throws NetworkLoadError fetch_globi_network(; url = "file:///nonexistent_xyz.json")
 end

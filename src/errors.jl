@@ -39,7 +39,7 @@ struct NetworkLoadError <: BipartiteNetworkError
     source::Symbol
     detail::String
     cause::Any
-    function NetworkLoadError(source::Symbol, detail::AbstractString, cause=nothing)
+    function NetworkLoadError(source::Symbol, detail::AbstractString, cause = nothing)
         return new(source, String(detail), cause)
     end
 end
@@ -83,17 +83,21 @@ struct MissingNetworkExtensionError <: BipartiteNetworkError
     operation::Symbol
     package::Symbol
     detail::String
-    function MissingNetworkExtensionError(operation::Symbol, package::Symbol,
-                                          detail::AbstractString="")
+    function MissingNetworkExtensionError(
+            operation::Symbol, package::Symbol,
+            detail::AbstractString = ""
+        )
         msg = isempty(detail) ?
-              "load `$package` (`using $package`) before calling `$operation`" :
-              String(detail)
+            "load `$package` (`using $package`) before calling `$operation`" :
+            String(detail)
         return new(operation, package, msg)
     end
 end
 
 function Base.showerror(io::IO, e::MissingNetworkExtensionError)
-    print(io, "MissingNetworkExtensionError(", e.operation, " requires ", e.package,
-          "): ", e.detail)
+    print(
+        io, "MissingNetworkExtensionError(", e.operation, " requires ", e.package,
+        "): ", e.detail
+    )
     return nothing
 end

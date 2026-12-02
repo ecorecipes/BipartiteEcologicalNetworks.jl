@@ -55,7 +55,7 @@ function _d_min_integer(r_i::Int, c_int::Vector{Int}, q::Vector{Float64})
         improved = false
         best_dec = 0
         best_inc = 0
-        best_change = -1e-13
+        best_change = -1.0e-13
         @inbounds for j1 in 1:C
             (x[j1] > 0 && q[j1] > 0.0) || continue
             x1 = Float64(x[j1])
@@ -94,10 +94,10 @@ function _d_prime_rows(W::Matrix{Float64}, integer_bounds::Bool)
     m = sum(W)
     d_raw = zeros(Float64, R)
     d_norm = zeros(Float64, R)
-    m <= 0.0 && return (; d_prime=d_norm, d_raw)
+    m <= 0.0 && return (; d_prime = d_norm, d_raw)
 
-    rs = vec(sum(W; dims=2))
-    cs = vec(sum(W; dims=1))
+    rs = vec(sum(W; dims = 2))
+    cs = vec(sum(W; dims = 1))
     q = cs ./ m
     c_int = integer_bounds ? Int[round(Int, cs[j]) for j in 1:C] : Int[]
 
@@ -117,9 +117,9 @@ function _d_prime_rows(W::Matrix{Float64}, integer_bounds::Bool)
         d_max = log(m / ri)
         d_min = integer_bounds ? _d_min_integer(round(Int, ri), c_int, q) : 0.0
         denom = d_max - d_min
-        d_norm[i] = denom > 1e-14 ? clamp((di - d_min) / denom, 0.0, 1.0) : 0.0
+        d_norm[i] = denom > 1.0e-14 ? clamp((di - d_min) / denom, 0.0, 1.0) : 0.0
     end
-    return (; d_prime=d_norm, d_raw)
+    return (; d_prime = d_norm, d_raw)
 end
 
 """
@@ -135,8 +135,10 @@ specialisation ``d' \\in [0, 1]`` for every species in the network.
   exact discrete convex minimisation for ``d_{i,\\min}`` (matching R `bipartite::dfun`),
   whereas non-integer continuous matrices use the continuous lower bound ``d_{i,\\min} = 0``.
 """
-function species_specialization(W::AbstractMatrix{<:Real}; side::Symbol=:both,
-                                integer_bounds::Union{Nothing,Bool}=nothing)
+function species_specialization(
+        W::AbstractMatrix{<:Real}; side::Symbol = :both,
+        integer_bounds::Union{Nothing, Bool} = nothing
+    )
     M = _validate_nonneg_matrix(W, :W)
     int_b = integer_bounds === nothing ? _is_integer_matrix(M) : integer_bounds
     if side === :rows
@@ -146,15 +148,19 @@ function species_specialization(W::AbstractMatrix{<:Real}; side::Symbol=:both,
     elseif side === :both
         rr = _d_prime_rows(M, int_b)
         cc = _d_prime_rows(Matrix{Float64}(transpose(M)), int_b)
-        return (; rows=rr.d_prime, cols=cc.d_prime, d_raw_rows=rr.d_raw,
-                d_raw_cols=cc.d_raw)
+        return (;
+            rows = rr.d_prime, cols = cc.d_prime, d_raw_rows = rr.d_raw,
+            d_raw_cols = cc.d_raw,
+        )
     else
         throw(NetworkDomainError(:side, side, "side must be :both, :rows, or :cols"))
     end
 end
 
-function species_specialization(net::AbstractBipartiteNetwork; side::Symbol=:both,
-                                integer_bounds::Union{Nothing,Bool}=nothing)
+function species_specialization(
+        net::AbstractBipartiteNetwork; side::Symbol = :both,
+        integer_bounds::Union{Nothing, Bool} = nothing
+    )
     return species_specialization(weight_matrix(net); side, integer_bounds)
 end
 
@@ -228,10 +234,10 @@ function _h2_max_integer(r::Vector{Int}, c::Vector{Int})
                 # Try (+1, -1, -1, +1)
                 if b > 0 && cc > 0
                     cur = _xlogx(Float64(a)) + _xlogx(Float64(b)) +
-                          _xlogx(Float64(cc)) + _xlogx(Float64(d))
+                        _xlogx(Float64(cc)) + _xlogx(Float64(d))
                     nxt = _xlogx(Float64(a + 1)) + _xlogx(Float64(b - 1)) +
-                          _xlogx(Float64(cc - 1)) + _xlogx(Float64(d + 1))
-                    if nxt < cur - 1e-13
+                        _xlogx(Float64(cc - 1)) + _xlogx(Float64(d + 1))
+                    if nxt < cur - 1.0e-13
                         B[i1, j1] = a + 1
                         B[i1, j2] = b - 1
                         B[i2, j1] = cc - 1
@@ -243,10 +249,10 @@ function _h2_max_integer(r::Vector{Int}, c::Vector{Int})
                 # Try (-1, +1, +1, -1)
                 if a > 0 && d > 0
                     cur = _xlogx(Float64(a)) + _xlogx(Float64(b)) +
-                          _xlogx(Float64(cc)) + _xlogx(Float64(d))
+                        _xlogx(Float64(cc)) + _xlogx(Float64(d))
                     nxt = _xlogx(Float64(a - 1)) + _xlogx(Float64(b + 1)) +
-                          _xlogx(Float64(cc + 1)) + _xlogx(Float64(d - 1))
-                    if nxt < cur - 1e-13
+                        _xlogx(Float64(cc + 1)) + _xlogx(Float64(d - 1))
+                    if nxt < cur - 1.0e-13
                         B[i1, j1] = a - 1
                         B[i1, j2] = b + 1
                         B[i2, j1] = cc + 1
@@ -261,8 +267,10 @@ function _h2_max_integer(r::Vector{Int}, c::Vector{Int})
 end
 
 # Greedy extreme-point vertex of the transportation polytope (minimising concave H2)
-function _h2_vertex_greedy(r_orig::Vector{Float64}, c_orig::Vector{Float64},
-                           r_order::Vector{Int}, c_order::Vector{Int})
+function _h2_vertex_greedy(
+        r_orig::Vector{Float64}, c_orig::Vector{Float64},
+        r_order::Vector{Int}, c_order::Vector{Int}
+    )
     r = copy(r_orig)
     c = copy(c_orig)
     m = sum(r)
@@ -275,11 +283,11 @@ function _h2_vertex_greedy(r_orig::Vector{Float64}, c_orig::Vector{Float64},
     @inbounds while ri <= R && ci <= C
         i = r_order[ri]
         j = c_order[ci]
-        if r[i] <= 1e-14
+        if r[i] <= 1.0e-14
             ri += 1
             continue
         end
-        if c[j] <= 1e-14
+        if c[j] <= 1.0e-14
             ci += 1
             continue
         end
@@ -290,8 +298,8 @@ function _h2_vertex_greedy(r_orig::Vector{Float64}, c_orig::Vector{Float64},
         end
         r[i] -= v
         c[j] -= v
-        r[i] <= 1e-14 && (ri += 1)
-        c[j] <= 1e-14 && (ci += 1)
+        r[i] <= 1.0e-14 && (ri += 1)
+        c[j] <= 1.0e-14 && (ci += 1)
     end
     return h2
 end
@@ -307,7 +315,7 @@ function _h2_vertex_largest_pair(r_orig::Vector{Float64}, c_orig::Vector{Float64
     C = length(c)
     while true
         bi = 0
-        max_r = 1e-14
+        max_r = 1.0e-14
         @inbounds for i in 1:R
             if r[i] > max_r
                 max_r = r[i]
@@ -315,7 +323,7 @@ function _h2_vertex_largest_pair(r_orig::Vector{Float64}, c_orig::Vector{Float64
             end
         end
         bj = 0
-        max_c = 1e-14
+        max_c = 1.0e-14
         @inbounds for j in 1:C
             if c[j] > max_c
                 max_c = c[j]
@@ -343,9 +351,9 @@ function _h2_vertex_exact_match(r_orig::Vector{Float64}, c_orig::Vector{Float64}
     R = length(r)
     C = length(c)
     @inbounds for i in 1:R
-        r[i] > 1e-14 || continue
+        r[i] > 1.0e-14 || continue
         for j in 1:C
-            if c[j] > 1e-14 && abs(r[i] - c[j]) <= 1e-12
+            if c[j] > 1.0e-14 && abs(r[i] - c[j]) <= 1.0e-12
                 v = r[i]
                 p = v / m
                 h2 -= p * log(p)
@@ -358,7 +366,7 @@ function _h2_vertex_exact_match(r_orig::Vector{Float64}, c_orig::Vector{Float64}
     # Finish remainder with largest-pair matching
     while true
         bi = 0
-        max_r = 1e-14
+        max_r = 1.0e-14
         @inbounds for i in 1:R
             if r[i] > max_r
                 max_r = r[i]
@@ -366,7 +374,7 @@ function _h2_vertex_exact_match(r_orig::Vector{Float64}, c_orig::Vector{Float64}
             end
         end
         bj = 0
-        max_c = 1e-14
+        max_c = 1.0e-14
         @inbounds for j in 1:C
             if c[j] > max_c
                 max_c = c[j]
@@ -383,14 +391,16 @@ function _h2_vertex_exact_match(r_orig::Vector{Float64}, c_orig::Vector{Float64}
     return h2
 end
 
-function _h2_min_search(r::Vector{Float64}, c::Vector{Float64}, h2_obs::Float64,
-                        n_restarts::Int, rng::AbstractRNG)
+function _h2_min_search(
+        r::Vector{Float64}, c::Vector{Float64}, h2_obs::Float64,
+        n_restarts::Int, rng::AbstractRNG
+    )
     R = length(r)
     C = length(c)
     best = min(h2_obs, _h2_vertex_largest_pair(r, c), _h2_vertex_exact_match(r, c))
 
-    r_desc = sortperm(r; rev=true)
-    c_desc = sortperm(c; rev=true)
+    r_desc = sortperm(r; rev = true)
+    c_desc = sortperm(c; rev = true)
     r_asc = sortperm(r)
     c_asc = sortperm(c)
     best = min(best, _h2_vertex_greedy(r, c, r_desc, c_desc))
@@ -430,20 +440,24 @@ search for ``H_{2,\\min}``.
 Returns `(H2_prime=..., h2_prime=..., H2=..., H2_min=..., H2_max=..., mutual_information=...)`,
 where `h2_prime` is a lowercase alias equal to `H2_prime`.
 """
-function network_specialization(W::AbstractMatrix{<:Real};
-                                integer_bounds::Union{Nothing,Bool}=nothing,
-                                n_restarts::Integer=64, rng::AbstractRNG=Xoshiro(1))
+function network_specialization(
+        W::AbstractMatrix{<:Real};
+        integer_bounds::Union{Nothing, Bool} = nothing,
+        n_restarts::Integer = 64, rng::AbstractRNG = Xoshiro(1)
+    )
     M = _validate_nonneg_matrix(W, :W)
     nr = Int(n_restarts)
     nr >= 0 || throw(NetworkDomainError(:n_restarts, n_restarts, "n_restarts must be >= 0"))
     m = sum(M)
     if m <= 0.0
-        return (; H2_prime=0.0, h2_prime=0.0, H2=0.0, H2_min=0.0, H2_max=0.0,
-                mutual_information=0.0)
+        return (;
+            H2_prime = 0.0, h2_prime = 0.0, H2 = 0.0, H2_min = 0.0, H2_max = 0.0,
+            mutual_information = 0.0,
+        )
     end
 
-    rs = vec(sum(M; dims=2))
-    cs = vec(sum(M; dims=1))
+    rs = vec(sum(M; dims = 2))
+    cs = vec(sum(M; dims = 1))
     h2_obs = _matrix_h2(M, m)
 
     # Marginal entropies H(R), H(C) and mutual information I(R; C) = H(R) + H(C) - H2
@@ -469,14 +483,18 @@ function network_specialization(W::AbstractMatrix{<:Real};
     h2_min = _h2_min_search(rs, cs, h2_obs, nr, rng)
 
     denom = h2_max - h2_min
-    h2p = denom > 1e-14 ? clamp((h2_max - h2_obs) / denom, 0.0, 1.0) : 0.0
-    return (; H2_prime=h2p, h2_prime=h2p, H2=h2_obs, H2_min=h2_min, H2_max=h2_max,
-            mutual_information=mi)
+    h2p = denom > 1.0e-14 ? clamp((h2_max - h2_obs) / denom, 0.0, 1.0) : 0.0
+    return (;
+        H2_prime = h2p, h2_prime = h2p, H2 = h2_obs, H2_min = h2_min, H2_max = h2_max,
+        mutual_information = mi,
+    )
 end
 
-function network_specialization(net::AbstractBipartiteNetwork;
-                                integer_bounds::Union{Nothing,Bool}=nothing,
-                                n_restarts::Integer=64, rng::AbstractRNG=Xoshiro(1))
+function network_specialization(
+        net::AbstractBipartiteNetwork;
+        integer_bounds::Union{Nothing, Bool} = nothing,
+        n_restarts::Integer = 64, rng::AbstractRNG = Xoshiro(1)
+    )
     return network_specialization(weight_matrix(net); integer_bounds, n_restarts, rng)
 end
 

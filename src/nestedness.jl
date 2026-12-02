@@ -1,14 +1,14 @@
 # Exact binary NODF (Almeida-Neto et al. 2008) and quantitative WNODF
 # (Almeida-Neto & Ulrich 2011).
 
-function _binary_nodf_matrix(B::AbstractMatrix{Bool}; order::Bool=true)
+function _binary_nodf_matrix(B::AbstractMatrix{Bool}; order::Bool = true)
     R, C = size(B)
     rdeg = Int[count(@view B[i, :]) for i in 1:R]
     cdeg = Int[count(@view B[:, j]) for j in 1:C]
 
     M = if order
-        rperm = sortperm(rdeg; rev=true)
-        cperm = sortperm(cdeg; rev=true)
+        rperm = sortperm(rdeg; rev = true)
+        cperm = sortperm(cdeg; rev = true)
         rdeg = rdeg[rperm]
         cdeg = cdeg[cperm]
         B[rperm, cperm]
@@ -54,7 +54,7 @@ function _binary_nodf_matrix(B::AbstractMatrix{Bool}; order::Bool=true)
     nodf_cols = n_col_pairs > 0 ? col_sum / n_col_pairs : 0.0
     denom = n_row_pairs + n_col_pairs
     nodf_total = denom > 0 ? (row_sum + col_sum) / denom : 0.0
-    return (; total=nodf_total, rows=nodf_rows, cols=nodf_cols)
+    return (; total = nodf_total, rows = nodf_rows, cols = nodf_cols)
 end
 
 """
@@ -68,32 +68,32 @@ When `order=true` (default), rows and columns are sorted by decreasing marginal 
 to pair evaluation. Returns `(total=..., rows=..., cols=...)`, where `total` is the
 pair-weighted average over all ``\\binom{R}{2} + \\binom{C}{2}`` row and column pairs.
 """
-function nodf(net::AbstractBipartiteNetwork; order::Bool=true)
+function nodf(net::AbstractBipartiteNetwork; order::Bool = true)
     return _binary_nodf_matrix(incidence_matrix(net); order)
 end
 
-function nodf(M::AbstractMatrix{Bool}; order::Bool=true)
+function nodf(M::AbstractMatrix{Bool}; order::Bool = true)
     (size(M, 1) > 0 && size(M, 2) > 0) ||
         throw(NetworkDomainError(:M, size(M), "matrix must be non-empty"))
     return _binary_nodf_matrix(M; order)
 end
 
-function nodf(M::AbstractMatrix{<:Real}; order::Bool=true)
+function nodf(M::AbstractMatrix{<:Real}; order::Bool = true)
     W = _validate_nonneg_matrix(M, :M)
     return _binary_nodf_matrix(BitMatrix(W .> 0.0); order)
 end
 
-function _weighted_nodf_matrix(W_in::Matrix{Float64}; order::Bool=true, strict::Bool=true)
+function _weighted_nodf_matrix(W_in::Matrix{Float64}; order::Bool = true, strict::Bool = true)
     R, C = size(W_in)
-    rtot = vec(sum(W_in; dims=2))
-    ctot = vec(sum(W_in; dims=1))
+    rtot = vec(sum(W_in; dims = 2))
+    ctot = vec(sum(W_in; dims = 1))
     rdeg = Int[count(>(0.0), @view W_in[i, :]) for i in 1:R]
     cdeg = Int[count(>(0.0), @view W_in[:, j]) for j in 1:C]
 
     W, rtot_ord, ctot_ord, rdeg_ord, cdeg_ord = if order
         # Sort by decreasing marginal total, breaking ties by decreasing degree
-        rperm = sortperm(1:R; by=i -> (-rtot[i], -rdeg[i], i))
-        cperm = sortperm(1:C; by=j -> (-ctot[j], -cdeg[j], j))
+        rperm = sortperm(1:R; by = i -> (-rtot[i], -rdeg[i], i))
+        cperm = sortperm(1:C; by = j -> (-ctot[j], -cdeg[j], j))
         (W_in[rperm, cperm], rtot[rperm], ctot[cperm], rdeg[rperm], cdeg[cperm])
     else
         (W_in, rtot, ctot, rdeg, cdeg)
@@ -149,7 +149,7 @@ function _weighted_nodf_matrix(W_in::Matrix{Float64}; order::Bool=true, strict::
     wnodf_cols = n_col_pairs > 0 ? col_sum / n_col_pairs : 0.0
     denom = n_row_pairs + n_col_pairs
     wnodf_total = denom > 0 ? (row_sum + col_sum) / denom : 0.0
-    return (; total=wnodf_total, rows=wnodf_rows, cols=wnodf_cols)
+    return (; total = wnodf_total, rows = wnodf_rows, cols = wnodf_cols)
 end
 
 """
@@ -167,11 +167,11 @@ setting `strict=false` uses weak inequality (`>=`) so binary matrices reduce to 
 
 Returns `(total=..., rows=..., cols=...)`.
 """
-function wnodf(net::AbstractBipartiteNetwork; order::Bool=true, strict::Bool=true)
+function wnodf(net::AbstractBipartiteNetwork; order::Bool = true, strict::Bool = true)
     return _weighted_nodf_matrix(weight_matrix(net); order, strict)
 end
 
-function wnodf(W::AbstractMatrix{<:Real}; order::Bool=true, strict::Bool=true)
+function wnodf(W::AbstractMatrix{<:Real}; order::Bool = true, strict::Bool = true)
     M = _validate_nonneg_matrix(W, :W)
     return _weighted_nodf_matrix(M; order, strict)
 end

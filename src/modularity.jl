@@ -1,20 +1,30 @@
 # Barber's (2007) bipartite modularity Q_B and Beckett's (2016) LPAb+ / DIRTLPAwb+
 # multi-start label-propagation + agglomeration algorithm.
 
-function _bipartite_modularity_matrix(W::Matrix{Float64},
-                                      row_modules::AbstractVector{<:Integer},
-                                      col_modules::AbstractVector{<:Integer})
+function _bipartite_modularity_matrix(
+        W::Matrix{Float64},
+        row_modules::AbstractVector{<:Integer},
+        col_modules::AbstractVector{<:Integer}
+    )
     R, C = size(W)
     length(row_modules) == R ||
-        throw(NetworkDomainError(:row_modules, length(row_modules),
-                                 "expected $R row module labels, got $(length(row_modules))"))
+        throw(
+        NetworkDomainError(
+            :row_modules, length(row_modules),
+            "expected $R row module labels, got $(length(row_modules))"
+        )
+    )
     length(col_modules) == C ||
-        throw(NetworkDomainError(:col_modules, length(col_modules),
-                                 "expected $C col module labels, got $(length(col_modules))"))
+        throw(
+        NetworkDomainError(
+            :col_modules, length(col_modules),
+            "expected $C col module labels, got $(length(col_modules))"
+        )
+    )
     m = sum(W)
     m <= 0.0 && return 0.0
-    rs = vec(sum(W; dims=2))
-    cs = vec(sum(W; dims=1))
+    rs = vec(sum(W; dims = 2))
+    cs = vec(sum(W; dims = 1))
     inv_m = 1.0 / m
     acc = 0.0
     @inbounds for j in 1:C
@@ -41,21 +51,25 @@ Q_B = \\frac{1}{m} \\sum_{i=1}^R \\sum_{j=1}^C \\left(W_{ij} - \\frac{r_i c_j}{m
 \\delta(g_i^R, g_j^C)
 ```
 """
-function bipartite_modularity(W::AbstractMatrix{<:Real},
-                              row_modules::AbstractVector{<:Integer},
-                              col_modules::AbstractVector{<:Integer})
+function bipartite_modularity(
+        W::AbstractMatrix{<:Real},
+        row_modules::AbstractVector{<:Integer},
+        col_modules::AbstractVector{<:Integer}
+    )
     M = _validate_nonneg_matrix(W, :W)
     return _bipartite_modularity_matrix(M, row_modules, col_modules)
 end
 
-function bipartite_modularity(net::AbstractBipartiteNetwork,
-                              row_modules::AbstractVector{<:Integer},
-                              col_modules::AbstractVector{<:Integer})
+function bipartite_modularity(
+        net::AbstractBipartiteNetwork,
+        row_modules::AbstractVector{<:Integer},
+        col_modules::AbstractVector{<:Integer}
+    )
     return _bipartite_modularity_matrix(weight_matrix(net), row_modules, col_modules)
 end
 
 function _relabel_canonical!(rm::Vector{Int}, cm::Vector{Int})
-    mapping = Dict{Int,Int}()
+    mapping = Dict{Int, Int}()
     next_id = 0
     @inbounds for i in eachindex(rm)
         lbl = rm[i]
@@ -81,12 +95,14 @@ function _relabel_canonical!(rm::Vector{Int}, cm::Vector{Int})
 end
 
 # Phase 1: Bipartite label propagation monotonically maximising Q_B
-function _lpa_stage!(B::Matrix{Float64}, rm::Vector{Int}, cm::Vector{Int},
-                     max_iter::Int, rng::AbstractRNG)
+function _lpa_stage!(
+        B::Matrix{Float64}, rm::Vector{Int}, cm::Vector{Int},
+        max_iter::Int, rng::AbstractRNG
+    )
     R, C = size(B)
     r_order = collect(1:R)
     c_order = collect(1:C)
-    scores = Dict{Int,Float64}()
+    scores = Dict{Int, Float64}()
 
     for _ in 1:max_iter
         changed = false
@@ -103,7 +119,7 @@ function _lpa_stage!(B::Matrix{Float64}, rm::Vector{Int}, cm::Vector{Int},
             best_lbl = cur_lbl
             best_val = get(scores, cur_lbl, 0.0)
             for (lbl, val) in pairs(scores)
-                if val > best_val + 1e-13
+                if val > best_val + 1.0e-13
                     best_val = val
                     best_lbl = lbl
                 end
@@ -126,7 +142,7 @@ function _lpa_stage!(B::Matrix{Float64}, rm::Vector{Int}, cm::Vector{Int},
             best_lbl = cur_lbl
             best_val = get(scores, cur_lbl, 0.0)
             for (lbl, val) in pairs(scores)
-                if val > best_val + 1e-13
+                if val > best_val + 1.0e-13
                     best_val = val
                     best_lbl = lbl
                 end
@@ -143,8 +159,10 @@ function _lpa_stage!(B::Matrix{Float64}, rm::Vector{Int}, cm::Vector{Int},
 end
 
 # Phase 2: Greedy module agglomeration (merging pairs with positive Delta Q_B)
-function _agglomerate_stage!(B::Matrix{Float64}, rm::Vector{Int}, cm::Vector{Int},
-                             max_iter::Int, rng::AbstractRNG)
+function _agglomerate_stage!(
+        B::Matrix{Float64}, rm::Vector{Int}, cm::Vector{Int},
+        max_iter::Int, rng::AbstractRNG
+    )
     R, C = size(B)
     while true
         K = _relabel_canonical!(rm, cm)
@@ -159,7 +177,7 @@ function _agglomerate_stage!(B::Matrix{Float64}, rm::Vector{Int}, cm::Vector{Int
             end
         end
 
-        best_gain = 1e-12
+        best_gain = 1.0e-12
         best_a = 0
         best_b = 0
         @inbounds for a in 1:(K - 1), b in (a + 1):K
@@ -212,9 +230,11 @@ default) label propagation with module agglomeration.
 Returns `(Q=..., row_modules=..., col_modules=...)` with canonical module indices
 `1:K`.
 """
-function detect_bipartite_modules(W::AbstractMatrix{<:Real}; method::Symbol=:dirtlpawb,
-                                  n_starts::Integer=10, max_iter::Integer=200,
-                                  rng::AbstractRNG=Xoshiro(1))
+function detect_bipartite_modules(
+        W::AbstractMatrix{<:Real}; method::Symbol = :dirtlpawb,
+        n_starts::Integer = 10, max_iter::Integer = 200,
+        rng::AbstractRNG = Xoshiro(1)
+    )
     M = _validate_nonneg_matrix(W, :W)
     method in (:lpab, :dirtlpawb) ||
         throw(NetworkDomainError(:method, method, "method must be :lpab or :dirtlpawb"))
@@ -226,11 +246,11 @@ function detect_bipartite_modules(W::AbstractMatrix{<:Real}; method::Symbol=:dir
     R, C = size(M)
     m = sum(M)
     if m <= 0.0
-        return (; Q=0.0, row_modules=ones(Int, R), col_modules=ones(Int, C))
+        return (; Q = 0.0, row_modules = ones(Int, R), col_modules = ones(Int, C))
     end
 
-    rs = vec(sum(M; dims=2))
-    cs = vec(sum(M; dims=1))
+    rs = vec(sum(M; dims = 2))
+    cs = vec(sum(M; dims = 1))
     inv_m = 1.0 / m
     B = Matrix{Float64}(undef, R, C)
     @inbounds for j in 1:C, i in 1:R
@@ -271,11 +291,13 @@ function detect_bipartite_modules(W::AbstractMatrix{<:Real}; method::Symbol=:dir
         fill!(best_cm, 1)
     end
     _relabel_canonical!(best_rm, best_cm)
-    return (; Q=best_Q, row_modules=best_rm, col_modules=best_cm)
+    return (; Q = best_Q, row_modules = best_rm, col_modules = best_cm)
 end
 
-function detect_bipartite_modules(net::AbstractBipartiteNetwork; method::Symbol=:dirtlpawb,
-                                  n_starts::Integer=10, max_iter::Integer=200,
-                                  rng::AbstractRNG=Xoshiro(1))
+function detect_bipartite_modules(
+        net::AbstractBipartiteNetwork; method::Symbol = :dirtlpawb,
+        n_starts::Integer = 10, max_iter::Integer = 200,
+        rng::AbstractRNG = Xoshiro(1)
+    )
     return detect_bipartite_modules(weight_matrix(net); method, n_starts, max_iter, rng)
 end

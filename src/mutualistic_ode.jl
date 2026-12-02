@@ -11,14 +11,28 @@ function _erfc_approx(x::Float64)
     t = 1.0 / (1.0 + 0.5 * ax)
     # Press et al. / Chebyshev rational fit accurate to ~1.2e-7, refined with erfc asymptotic
     poly = -1.26551223 +
-           t * (1.00002368 +
-                t * (0.37409196 +
-                     t * (0.09678418 +
-                          t * (-0.18628806 +
-                               t * (0.27886807 +
-                                    t * (-1.13520398 +
-                                         t * (1.48851587 +
-                                              t * (-0.82215223 + t * 0.17087277))))))))
+        t * (
+        1.00002368 +
+            t * (
+            0.37409196 +
+                t * (
+                0.09678418 +
+                    t * (
+                    -0.18628806 +
+                        t * (
+                        0.27886807 +
+                            t * (
+                            -1.13520398 +
+                                t * (
+                                1.48851587 +
+                                    t * (-0.82215223 + t * 0.17087277)
+                            )
+                        )
+                    )
+                )
+            )
+        )
+    )
     r = t * exp(-ax * ax + poly)
     return x >= 0.0 ? r : 2.0 - r
 end
@@ -27,32 +41,76 @@ end
 
 # Peter Acklam's rational approximation for standard normal quantile (error < 1.15e-9)
 function _norminvcdf(p::Float64)
-    pc = clamp(p, 1e-15, 1.0 - 1e-15)
+    pc = clamp(p, 1.0e-15, 1.0 - 1.0e-15)
     p_low = 0.02425
     p_high = 1.0 - p_low
     if pc < p_low
         q = sqrt(-2.0 * log(pc))
-        return (((((-7.784894002430293e-3 * q - 0.3223964580411365) * q -
-                   2.400758277161838) * q - 2.549732539343734) * q +
-                 4.374664141464968) * q + 2.938163982698783) /
-               ((((7.784695709041462e-3 * q + 0.3224671290700398) * q +
-                  2.445134137142996) * q + 3.754408661907416) * q + 1.0)
+        return (
+            (
+                (
+                    (
+                        (-7.784894002430293e-3 * q - 0.3223964580411365) * q -
+                            2.400758277161838
+                    ) * q - 2.549732539343734
+                ) * q +
+                    4.374664141464968
+            ) * q + 2.938163982698783
+        ) /
+            (
+            (
+                (
+                    (7.784695709041462e-3 * q + 0.3224671290700398) * q +
+                        2.445134137142996
+                ) * q + 3.754408661907416
+            ) * q + 1.0
+        )
     elseif pc <= p_high
         q = pc - 0.5
         r = q * q
-        return (((((-39.69683028665376 * r + 220.9460984245205) * r -
-                   275.9285104469687) * r + 138.3577518672690) * r -
-                 30.66479806614716) * r + 2.506628277459239) * q /
-               (((((-54.47609879822406 * r + 161.5858368580409) * r -
-                   155.6989798598866) * r + 66.80131188771972) * r -
-                 13.28068155288572) * r + 1.0)
+        return (
+            (
+                (
+                    (
+                        (-39.69683028665376 * r + 220.9460984245205) * r -
+                            275.9285104469687
+                    ) * r + 138.357751867269
+                ) * r -
+                    30.66479806614716
+            ) * r + 2.506628277459239
+        ) * q /
+            (
+            (
+                (
+                    (
+                        (-54.47609879822406 * r + 161.5858368580409) * r -
+                            155.6989798598866
+                    ) * r + 66.80131188771972
+                ) * r -
+                    13.28068155288572
+            ) * r + 1.0
+        )
     else
         q = sqrt(-2.0 * log(1.0 - pc))
-        return -(((((-7.784894002430293e-3 * q - 0.3223964580411365) * q -
-                    2.400758277161838) * q - 2.549732539343734) * q +
-                  4.374664141464968) * q + 2.938163982698783) /
-               ((((7.784695709041462e-3 * q + 0.3224671290700398) * q +
-                  2.445134137142996) * q + 3.754408661907416) * q + 1.0)
+        return -(
+            (
+                (
+                    (
+                        (-7.784894002430293e-3 * q - 0.3223964580411365) * q -
+                            2.400758277161838
+                    ) * q - 2.549732539343734
+                ) * q +
+                    4.374664141464968
+            ) * q + 2.938163982698783
+        ) /
+            (
+            (
+                (
+                    (7.784695709041462e-3 * q + 0.3224671290700398) * q +
+                        2.445134137142996
+                ) * q + 3.754408661907416
+            ) * q + 1.0
+        )
     end
 end
 
@@ -60,17 +118,23 @@ end
 # Standalone deterministic RK4 & Dormand-Prince 5(4) ODE integrator (zero SciML)
 # ------------------------------------------------------------------------------
 
-function _integrate_rk4(rhs!, u0::Vector{Float64}, tspan::Tuple{Float64,Float64}, p;
-                        dt::Float64=0.05, extinction_threshold::Float64=0.0,
-                        max_steps::Int=500_000)
+function _integrate_rk4(
+        rhs!::F, u0::Vector{Float64}, tspan::Tuple{Float64, Float64}, p;
+        dt::Float64 = 0.05, extinction_threshold::Float64 = 0.0,
+        max_steps::Int = 500_000
+    ) where {F}
     t0, tf = tspan
     n = length(u0)
     h = abs(dt)
     h > 0.0 || throw(MutualismDynamicsError(:integrate, "dt must be > 0"))
     n_steps = max(1, ceil(Int, (tf - t0) / h))
     n_steps <= max_steps ||
-        throw(MutualismDynamicsError(:integrate,
-                                     "RK4 requires $n_steps steps exceeding max_steps=$max_steps"))
+        throw(
+        MutualismDynamicsError(
+            :integrate,
+            "RK4 requires $n_steps steps exceeding max_steps=$max_steps"
+        )
+    )
     h_actual = (tf - t0) / n_steps
 
     ts = Vector{Float64}(undef, n_steps + 1)
@@ -109,8 +173,12 @@ function _integrate_rk4(rhs!, u0::Vector{Float64}, tspan::Tuple{Float64,Float64}
         @inbounds for i in 1:n
             ui = u[i] + (h_actual / 6.0) * (k1[i] + 2.0 * k2[i] + 2.0 * k3[i] + k4[i])
             isfinite(ui) ||
-                throw(MutualismDynamicsError(:integrate,
-                                             "non-finite state encountered at t = $t"))
+                throw(
+                MutualismDynamicsError(
+                    :integrate,
+                    "non-finite state encountered at t = $t"
+                )
+            )
             ui = ui < extinction_threshold ? 0.0 : max(0.0, ui)
             u[i] = ui
         end
@@ -121,10 +189,12 @@ function _integrate_rk4(rhs!, u0::Vector{Float64}, tspan::Tuple{Float64,Float64}
     return ts, us
 end
 
-function _integrate_dopri5(rhs!, u0::Vector{Float64}, tspan::Tuple{Float64,Float64}, p;
-                           reltol::Float64=1e-7, abstol::Float64=1e-9,
-                           max_steps::Int=100_000, extinction_threshold::Float64=0.0,
-                           dt_init::Float64=0.05)
+function _integrate_dopri5(
+        rhs!::F, u0::Vector{Float64}, tspan::Tuple{Float64, Float64}, p;
+        reltol::Float64 = 1.0e-7, abstol::Float64 = 1.0e-9,
+        max_steps::Int = 100_000, extinction_threshold::Float64 = 0.0,
+        dt_init::Float64 = 0.05
+    ) where {F}
     t0, tf = tspan
     n = length(u0)
     u = max.(u0, 0.0)
@@ -184,15 +254,19 @@ function _integrate_dopri5(rhs!, u0::Vector{Float64}, tspan::Tuple{Float64,Float
 
     t = t0
     h = min(dt_init, (tf - t0) * 0.1)
-    h = max(h, 1e-8)
+    h = max(h, 1.0e-8)
     rhs!(k1, u, p, t)
 
     steps = 0
-    while t < tf - 1e-13
+    while t < tf - 1.0e-13
         steps += 1
         steps <= max_steps ||
-            throw(MutualismDynamicsError(:integrate,
-                                         "Dormand-Prince exceeded max_steps=$max_steps at t=$t"))
+            throw(
+            MutualismDynamicsError(
+                :integrate,
+                "Dormand-Prince exceeded max_steps=$max_steps at t=$t"
+            )
+        )
         if t + h > tf
             h = tf - t
         end
@@ -213,24 +287,32 @@ function _integrate_dopri5(rhs!, u0::Vector{Float64}, tspan::Tuple{Float64,Float
         rhs!(k4, tmp, p, t + 0.8 * h)
 
         @inbounds for i in 1:n
-            tmp[i] = max(0.0,
-                         u[i] + h * (a51 * k1[i] + a52 * k2[i] + a53 * k3[i] + a54 * k4[i]))
+            tmp[i] = max(
+                0.0,
+                u[i] + h * (a51 * k1[i] + a52 * k2[i] + a53 * k3[i] + a54 * k4[i])
+            )
         end
         rhs!(k5, tmp, p, t + (8.0 / 9.0) * h)
 
         @inbounds for i in 1:n
-            tmp[i] = max(0.0,
-                         u[i] +
-                         h * (a61 * k1[i] + a62 * k2[i] + a63 * k3[i] + a64 * k4[i] +
-                              a65 * k5[i]))
+            tmp[i] = max(
+                0.0,
+                u[i] +
+                    h * (
+                    a61 * k1[i] + a62 * k2[i] + a63 * k3[i] + a64 * k4[i] +
+                        a65 * k5[i]
+                )
+            )
         end
         rhs!(k6, tmp, p, t + h)
 
         finite_ok = true
         @inbounds for i in 1:n
             val = u[i] +
-                  h * (b1 * k1[i] + b3 * k3[i] + b4 * k4[i] + b5 * k5[i] +
-                       b6 * k6[i])
+                h * (
+                b1 * k1[i] + b3 * k3[i] + b4 * k4[i] + b5 * k5[i] +
+                    b6 * k6[i]
+            )
             if !isfinite(val)
                 finite_ok = false
                 break
@@ -240,9 +322,13 @@ function _integrate_dopri5(rhs!, u0::Vector{Float64}, tspan::Tuple{Float64,Float
 
         if !finite_ok
             h *= 0.25
-            h < 1e-13 &&
-                throw(MutualismDynamicsError(:integrate,
-                                             "step size underflow due to divergence at t=$t"))
+            h < 1.0e-13 &&
+                throw(
+                MutualismDynamicsError(
+                    :integrate,
+                    "step size underflow due to divergence at t=$t"
+                )
+            )
             continue
         end
 
@@ -250,8 +336,10 @@ function _integrate_dopri5(rhs!, u0::Vector{Float64}, tspan::Tuple{Float64,Float
 
         err_sq = 0.0
         @inbounds for i in 1:n
-            err_i = h * (e1 * k1[i] + e3 * k3[i] + e4 * k4[i] + e5 * k5[i] + e6 * k6[i] +
-                         e7 * k7[i])
+            err_i = h * (
+                e1 * k1[i] + e3 * k3[i] + e4 * k4[i] + e5 * k5[i] + e6 * k6[i] +
+                    e7 * k7[i]
+            )
             sc = abstol + reltol * max(abs(u[i]), abs(u_new[i]))
             r = err_i / sc
             err_sq += r * r
@@ -260,13 +348,17 @@ function _integrate_dopri5(rhs!, u0::Vector{Float64}, tspan::Tuple{Float64,Float
 
         if !isfinite(err)
             h *= 0.25
-            h < 1e-13 &&
-                throw(MutualismDynamicsError(:integrate,
-                                             "non-finite error estimate at t=$t"))
+            h < 1.0e-13 &&
+                throw(
+                MutualismDynamicsError(
+                    :integrate,
+                    "non-finite error estimate at t=$t"
+                )
+            )
             continue
         end
 
-        if err <= 1.0 || h <= 1e-12
+        if err <= 1.0 || h <= 1.0e-12
             t += h
             extinguished = false
             @inbounds for i in 1:n
@@ -331,14 +423,16 @@ struct MutualisticODEParams
     gamma_A::Matrix{Float64}
     h_P::Vector{Float64}
     h_A::Vector{Float64}
-    function MutualisticODEParams(alpha_P::AbstractVector{<:Real},
-                                  alpha_A::AbstractVector{<:Real},
-                                  beta_P::AbstractMatrix{<:Real},
-                                  beta_A::AbstractMatrix{<:Real},
-                                  gamma_P::AbstractMatrix{<:Real},
-                                  gamma_A::AbstractMatrix{<:Real},
-                                  h_P::AbstractVector{<:Real},
-                                  h_A::AbstractVector{<:Real})
+    function MutualisticODEParams(
+            alpha_P::AbstractVector{<:Real},
+            alpha_A::AbstractVector{<:Real},
+            beta_P::AbstractMatrix{<:Real},
+            beta_A::AbstractMatrix{<:Real},
+            gamma_P::AbstractMatrix{<:Real},
+            gamma_A::AbstractMatrix{<:Real},
+            h_P::AbstractVector{<:Real},
+            h_A::AbstractVector{<:Real}
+        )
         R = length(alpha_P)
         C = length(alpha_A)
         (R > 0 && C > 0) ||
@@ -364,13 +458,21 @@ struct MutualisticODEParams
         gA = _validate_nonneg_matrix(gamma_A, :gamma_A)
         hPv = Float64.(h_P)
         hAv = Float64.(h_A)
-        (all(isfinite, aP) && all(isfinite, aA) && all(isfinite, bP) &&
-         all(isfinite, bA)) ||
+        (
+            all(isfinite, aP) && all(isfinite, aA) && all(isfinite, bP) &&
+                all(isfinite, bA)
+        ) ||
             throw(MutualismDynamicsError(:params, "all ODE parameters must be finite"))
-        (all(x -> isfinite(x) && x >= 0.0, hPv) &&
-         all(x -> isfinite(x) && x >= 0.0, hAv)) ||
-            throw(MutualismDynamicsError(:params,
-                                         "handling times h_P and h_A must be >= 0"))
+        (
+            all(x -> isfinite(x) && x >= 0.0, hPv) &&
+                all(x -> isfinite(x) && x >= 0.0, hAv)
+        ) ||
+            throw(
+            MutualismDynamicsError(
+                :params,
+                "handling times h_P and h_A must be >= 0"
+            )
+        )
         return new(aP, aA, bP, bA, gP, gA, hPv, hAv)
     end
 end
@@ -383,20 +485,26 @@ end
 
 function _expand_guild_vec(v::AbstractVector{<:Real}, n::Int, name::Symbol)
     length(v) == n ||
-        throw(MutualismDynamicsError(:params,
-                                     "$name must have length $n, got $(length(v))"))
+        throw(
+        MutualismDynamicsError(
+            :params,
+            "$name must have length $n, got $(length(v))"
+        )
+    )
     out = Float64.(v)
     all(isfinite, out) || throw(MutualismDynamicsError(:params, "$name must be finite"))
     return out
 end
 
-function MutualisticODEParams(net::AbstractBipartiteNetwork; alpha_P=1.0, alpha_A=1.0,
-                              beta_intra::Real=1.0, beta_inter::Real=0.1,
-                              gamma0::Real=0.2, delta::Real=0.5, h=0.1,
-                              normalize_weights::Bool=true)
+function MutualisticODEParams(
+        net::AbstractBipartiteNetwork; alpha_P = 1.0, alpha_A = 1.0,
+        beta_intra::Real = 1.0, beta_inter::Real = 0.1,
+        gamma0::Real = 0.2, delta::Real = 0.5, h = 0.1,
+        normalize_weights::Bool = true
+    )
     R, C = size(net)
     W = weight_matrix(net)
-    W_eff = if normalize_weights && maximum(W; init=0.0) > 0.0
+    W_eff = if normalize_weights && maximum(W; init = 0.0) > 0.0
         W ./ mean(W[W .> 0.0])
     else
         W
@@ -449,30 +557,44 @@ struct MutualisticModel
     network::WeightedBipartiteNetwork
     params::MutualisticODEParams
     u0::Vector{Float64}
-    tspan::Tuple{Float64,Float64}
+    tspan::Tuple{Float64, Float64}
     extinction_threshold::Float64
-    metadata::Dict{Symbol,Any}
-    function MutualisticModel(network::AbstractBipartiteNetwork,
-                              params::MutualisticODEParams;
-                              u0::Union{Nothing,AbstractVector{<:Real}}=nothing,
-                              tspan::Tuple{Real,Real}=(0.0, 200.0),
-                              extinction_threshold::Real=1e-9,
-                              metadata::AbstractDict=Dict{Symbol,Any}())
+    metadata::Dict{Symbol, Any}
+    function MutualisticModel(
+            network::AbstractBipartiteNetwork,
+            params::MutualisticODEParams;
+            u0::Union{Nothing, AbstractVector{<:Real}} = nothing,
+            tspan::Tuple{Real, Real} = (0.0, 200.0),
+            extinction_threshold::Real = 1.0e-9,
+            metadata::AbstractDict = Dict{Symbol, Any}()
+        )
         wnet = as_weighted(network)
         R, C = size(wnet)
         (length(params.alpha_P) == R && length(params.alpha_A) == C) ||
-            throw(MutualismDynamicsError(:model,
-                                         "params dimensions ($(length(params.alpha_P)), $(length(params.alpha_A))) do not match network size ($R, $C)"))
+            throw(
+            MutualismDynamicsError(
+                :model,
+                "params dimensions ($(length(params.alpha_P)), $(length(params.alpha_A))) do not match network size ($R, $C)"
+            )
+        )
         u_init = u0 === nothing ? ones(Float64, R + C) : Float64.(u0)
         length(u_init) == R + C ||
-            throw(MutualismDynamicsError(:model,
-                                         "u0 must have length $(R + C), got $(length(u_init))"))
+            throw(
+            MutualismDynamicsError(
+                :model,
+                "u0 must have length $(R + C), got $(length(u_init))"
+            )
+        )
         all(x -> isfinite(x) && x >= 0.0, u_init) ||
             throw(MutualismDynamicsError(:model, "u0 entries must be finite and >= 0"))
         t0, tf = Float64(tspan[1]), Float64(tspan[2])
         (isfinite(t0) && isfinite(tf) && tf >= t0) ||
-            throw(MutualismDynamicsError(:model,
-                                         "tspan must satisfy t0 <= tf and be finite"))
+            throw(
+            MutualismDynamicsError(
+                :model,
+                "tspan must satisfy t0 <= tf and be finite"
+            )
+        )
         thr = Float64(extinction_threshold)
         (isfinite(thr) && thr >= 0.0) ||
             throw(MutualismDynamicsError(:model, "extinction_threshold must be >= 0"))
@@ -480,10 +602,12 @@ struct MutualisticModel
     end
 end
 
-function MutualisticModel(network::AbstractBipartiteNetwork; u0=nothing,
-                          tspan::Tuple{Real,Real}=(0.0, 200.0),
-                          extinction_threshold::Real=1e-9,
-                          metadata::AbstractDict=Dict{Symbol,Any}(), kwargs...)
+function MutualisticModel(
+        network::AbstractBipartiteNetwork; u0 = nothing,
+        tspan::Tuple{Real, Real} = (0.0, 200.0),
+        extinction_threshold::Real = 1.0e-9,
+        metadata::AbstractDict = Dict{Symbol, Any}(), kwargs...
+    )
     params = MutualisticODEParams(network; kwargs...)
     return MutualisticModel(network, params; u0, tspan, extinction_threshold, metadata)
 end
@@ -493,8 +617,10 @@ end
 
 In-place vector field for the Bastolla–Rohr Holling-II saturating mutualistic ODE system.
 """
-function mutualistic_rhs!(du::AbstractVector{Float64}, u::AbstractVector{Float64},
-                          p::MutualisticODEParams, t::Float64=0.0)
+function mutualistic_rhs!(
+        du::AbstractVector{Float64}, u::AbstractVector{Float64},
+        p::MutualisticODEParams, t::Float64 = 0.0
+    )
     R = length(p.alpha_P)
     C = length(p.alpha_A)
     # Plant guild (indices 1:R)
@@ -588,29 +714,43 @@ struct BehaviouralRewiring <: AbstractEcologicalAction
     rate::Float64
     rule::Symbol
     target_guild::Symbol
-    function BehaviouralRewiring(rate::Real;
-                                 rule::Symbol=:abundance_weighted,
-                                 target_guild::Symbol=:animals)
+    function BehaviouralRewiring(
+            rate::Real;
+            rule::Symbol = :abundance_weighted,
+            target_guild::Symbol = :animals
+        )
         rf = Float64(rate)
         (isfinite(rf) && 0.0 <= rf <= 1.0) ||
             throw(NetworkDomainError(:rate, rate, "rewiring rate must lie in [0, 1]"))
         rule in _VALID_REWIRING_RULES ||
-            throw(NetworkDomainError(:rule, rule,
-                                     "rewiring rule must be one of $_VALID_REWIRING_RULES"))
+            throw(
+            NetworkDomainError(
+                :rule, rule,
+                "rewiring rule must be one of $_VALID_REWIRING_RULES"
+            )
+        )
         target_guild in _VALID_REWIRING_GUILDS ||
-            throw(NetworkDomainError(:target_guild, target_guild,
-                                     "target_guild must be one of $_VALID_REWIRING_GUILDS"))
+            throw(
+            NetworkDomainError(
+                :target_guild, target_guild,
+                "target_guild must be one of $_VALID_REWIRING_GUILDS"
+            )
+        )
         return new(rf, rule, target_guild)
     end
 end
 
-function BehaviouralRewiring(; rate::Real=0.3, rule::Symbol=:abundance_weighted,
-                             target_guild::Symbol=:animals)
+function BehaviouralRewiring(;
+        rate::Real = 0.3, rule::Symbol = :abundance_weighted,
+        target_guild::Symbol = :animals
+    )
     return BehaviouralRewiring(rate; rule, target_guild)
 end
 
-function _rewiring_target_dist(rule::Symbol, degrees::Vector{Int},
-                               abundances::AbstractVector{Float64})
+function _rewiring_target_dist(
+        rule::Symbol, degrees::Vector{Int},
+        abundances::AbstractVector{Float64}
+    )
     n = length(degrees)
     q = Vector{Float64}(undef, n)
     if rule === :abundance_weighted
@@ -644,7 +784,7 @@ function _rewiring_target_dist(rule::Symbol, degrees::Vector{Int},
             fill!(q, 1.0 / n)
         end
     elseif rule === :generalist_fallback
-        dmax = maximum(degrees; init=0)
+        dmax = maximum(degrees; init = 0)
         if dmax > 0
             cnt = 0
             @inbounds for k in 1:n
@@ -663,8 +803,12 @@ function _rewiring_target_dist(rule::Symbol, degrees::Vector{Int},
             fill!(q, 1.0 / n)
         end
     else
-        throw(NetworkDomainError(:rule, rule,
-                                 "rewiring rule must be one of $_VALID_REWIRING_RULES"))
+        throw(
+            NetworkDomainError(
+                :rule, rule,
+                "rewiring rule must be one of $_VALID_REWIRING_RULES"
+            )
+        )
     end
     return q
 end
@@ -687,20 +831,30 @@ fraction `rewiring.rate` of foraging effort according to `rewiring.rule` and
 
 When `abundances` is omitted (`nothing`), `:abundance_weighted` rewiring uses `model.u0`.
 """
-function rewire_mutualistic_model(model::MutualisticModel, rewiring::BehaviouralRewiring;
-                                  abundances::Union{Nothing,AbstractVector{<:Real}}=nothing)
+function rewire_mutualistic_model(
+        model::MutualisticModel, rewiring::BehaviouralRewiring;
+        abundances::Union{Nothing, AbstractVector{<:Real}} = nothing
+    )
     R = length(model.params.alpha_P)
     C = length(model.params.alpha_A)
     ab = if abundances === nothing
         model.u0
     else
         length(abundances) == R + C ||
-            throw(MutualismDynamicsError(:rewiring,
-                                         "abundances must have length $(R + C), got $(length(abundances))"))
+            throw(
+            MutualismDynamicsError(
+                :rewiring,
+                "abundances must have length $(R + C), got $(length(abundances))"
+            )
+        )
         v = Float64.(abundances)
         all(x -> isfinite(x) && x >= 0.0, v) ||
-            throw(MutualismDynamicsError(:rewiring,
-                                         "abundances must be finite and >= 0"))
+            throw(
+            MutualismDynamicsError(
+                :rewiring,
+                "abundances must be finite and >= 0"
+            )
+        )
         v
     end
 
@@ -708,17 +862,23 @@ function rewire_mutualistic_model(model::MutualisticModel, rewiring::Behavioural
     p = model.params
     W = weight_matrix(model.network)
     if r == 0.0
-        p_copy = MutualisticODEParams(copy(p.alpha_P), copy(p.alpha_A), copy(p.beta_P),
-                                      copy(p.beta_A), copy(p.gamma_P), copy(p.gamma_A),
-                                      copy(p.h_P), copy(p.h_A))
-        net_copy = WeightedBipartiteNetwork(copy(W), copy(model.network.row_species),
-                                            copy(model.network.col_species),
-                                            model.network.row_guild,
-                                            model.network.col_guild,
-                                            copy(model.network.metadata))
-        return MutualisticModel(net_copy, p_copy; u0=copy(model.u0), tspan=model.tspan,
-                                extinction_threshold=model.extinction_threshold,
-                                metadata=model.metadata)
+        p_copy = MutualisticODEParams(
+            copy(p.alpha_P), copy(p.alpha_A), copy(p.beta_P),
+            copy(p.beta_A), copy(p.gamma_P), copy(p.gamma_A),
+            copy(p.h_P), copy(p.h_A)
+        )
+        net_copy = WeightedBipartiteNetwork(
+            copy(W), copy(model.network.row_species),
+            copy(model.network.col_species),
+            model.network.row_guild,
+            model.network.col_guild,
+            copy(model.network.metadata)
+        )
+        return MutualisticModel(
+            net_copy, p_copy; u0 = copy(model.u0), tspan = model.tspan,
+            extinction_threshold = model.extinction_threshold,
+            metadata = model.metadata
+        )
     end
 
     rdeg = row_degrees(model.network)
@@ -764,8 +924,8 @@ function rewire_mutualistic_model(model::MutualisticModel, rewiring::Behavioural
             end
         end
     else # :both
-        w_row = vec(sum(W; dims=2))
-        w_col = vec(sum(W; dims=1))
+        w_row = vec(sum(W; dims = 2))
+        w_col = vec(sum(W; dims = 1))
         @inbounds for j in 1:C
             ea = 0.0
             for i in 1:R
@@ -783,20 +943,26 @@ function rewire_mutualistic_model(model::MutualisticModel, rewiring::Behavioural
             for j in 1:C
                 gP_new[i, j] = keep * p.gamma_P[i, j] + r * ep * q_A[j]
                 W_new[i, j] = keep * W[i, j] +
-                              0.5 * r * (w_col[j] * q_P[i] + w_row[i] * q_A[j])
+                    0.5 * r * (w_col[j] * q_P[i] + w_row[i] * q_A[j])
             end
         end
     end
 
-    p_new = MutualisticODEParams(copy(p.alpha_P), copy(p.alpha_A), copy(p.beta_P),
-                                 copy(p.beta_A), gP_new, gA_new, copy(p.h_P), copy(p.h_A))
-    net_new = WeightedBipartiteNetwork(W_new, copy(model.network.row_species),
-                                       copy(model.network.col_species),
-                                       model.network.row_guild, model.network.col_guild,
-                                       copy(model.network.metadata))
-    return MutualisticModel(net_new, p_new; u0=copy(model.u0), tspan=model.tspan,
-                            extinction_threshold=model.extinction_threshold,
-                            metadata=model.metadata)
+    p_new = MutualisticODEParams(
+        copy(p.alpha_P), copy(p.alpha_A), copy(p.beta_P),
+        copy(p.beta_A), gP_new, gA_new, copy(p.h_P), copy(p.h_A)
+    )
+    net_new = WeightedBipartiteNetwork(
+        W_new, copy(model.network.row_species),
+        copy(model.network.col_species),
+        model.network.row_guild, model.network.col_guild,
+        copy(model.network.metadata)
+    )
+    return MutualisticModel(
+        net_new, p_new; u0 = copy(model.u0), tspan = model.tspan,
+        extinction_threshold = model.extinction_threshold,
+        metadata = model.metadata
+    )
 end
 
 struct _RewiringODEParams
@@ -808,8 +974,10 @@ struct _RewiringODEParams
     static_q_P::Vector{Float64}
 end
 
-function _build_rewiring_ode_params(model::MutualisticModel, rewiring_rate::Float64,
-                                    rewiring_rule::Symbol)
+function _build_rewiring_ode_params(
+        model::MutualisticModel, rewiring_rate::Float64,
+        rewiring_rule::Symbol
+    )
     p = model.params
     R = length(p.alpha_P)
     C = length(p.alpha_A)
@@ -827,14 +995,16 @@ function _build_rewiring_ode_params(model::MutualisticModel, rewiring_rate::Floa
     end
     rdeg = row_degrees(model.network)
     q_static = rewiring_rule === :abundance_weighted ? fill(1.0 / R, R) :
-               _rewiring_target_dist(rewiring_rule, rdeg, ones(Float64, R))
+        _rewiring_target_dist(rewiring_rule, rdeg, ones(Float64, R))
     return _RewiringODEParams(p, rewiring_rate, rewiring_rule, e_A, c_P, q_static)
 end
 
-function _mutualistic_rewiring_rhs!(du::AbstractVector{Float64},
-                                    u::AbstractVector{Float64},
-                                    rp::_RewiringODEParams,
-                                    t::Float64=0.0)
+function _mutualistic_rewiring_rhs!(
+        du::AbstractVector{Float64},
+        u::AbstractVector{Float64},
+        rp::_RewiringODEParams,
+        t::Float64 = 0.0
+    )
     _ = t
     p = rp.base
     R = length(p.alpha_P)
@@ -914,6 +1084,34 @@ function _mutualistic_rewiring_rhs!(du::AbstractVector{Float64},
     return du
 end
 
+function _run_mutualism_ode(
+        rhs!::F, u_init::Vector{Float64}, ts_f::Tuple{Float64, Float64},
+        ode_p, method::Symbol, dt::Float64, reltol::Float64,
+        abstol::Float64, max_steps::Int,
+        extinction_threshold::Float64
+    ) where {F}
+    ts, us = if method === :dopri5
+        _integrate_dopri5(
+            rhs!, u_init, ts_f, ode_p;
+            reltol, abstol, max_steps,
+            extinction_threshold, dt_init = dt
+        )
+    elseif method === :rk4
+        _integrate_rk4(rhs!, u_init, ts_f, ode_p; dt, extinction_threshold, max_steps)
+    else
+        throw(
+            MutualismDynamicsError(
+                :simulate,
+                "method must be :dopri5 or :rk4, got :$method"
+            )
+        )
+    end
+    final_u = vec(us[:, end])
+    du = zeros(Float64, length(u_init))
+    rhs!(du, final_u, ode_p, ts[end])
+    return ts, us, final_u, du
+end
+
 """
     simulate_mutualism(model::MutualisticModel; u0=model.u0, tspan=model.tspan,
                        method=:dopri5, dt=0.05, reltol=1e-7, abstol=1e-9,
@@ -929,14 +1127,16 @@ When `rewiring_rate > 0` (`∈ (0, 1]`), pollinators dynamically rewire fraction
 (`:abundance_weighted`, `:generalist_fallback`, or `:degree_weighted`), while
 `rewiring_rate == 0.0` (default) preserves bit-identical unrewired dynamics.
 """
-function simulate_mutualism(model::MutualisticModel;
-                            u0::AbstractVector{<:Real}=model.u0,
-                            tspan::Tuple{Real,Real}=model.tspan,
-                            method::Symbol=:dopri5, dt::Real=0.05, reltol::Real=1e-7,
-                            abstol::Real=1e-9, max_steps::Integer=100_000,
-                            steady_tol::Real=1e-6,
-                            rewiring_rate::Real=0.0,
-                            rewiring_rule::Symbol=:abundance_weighted)
+function simulate_mutualism(
+        model::MutualisticModel;
+        u0::AbstractVector{<:Real} = model.u0,
+        tspan::Tuple{Real, Real} = model.tspan,
+        method::Symbol = :dopri5, dt::Real = 0.05, reltol::Real = 1.0e-7,
+        abstol::Real = 1.0e-9, max_steps::Integer = 100_000,
+        steady_tol::Real = 1.0e-6,
+        rewiring_rate::Real = 0.0,
+        rewiring_rule::Symbol = :abundance_weighted
+    )
     R = length(model.params.alpha_P)
     C = length(model.params.alpha_A)
     u_init = Float64.(u0)
@@ -944,40 +1144,42 @@ function simulate_mutualism(model::MutualisticModel;
         throw(MutualismDynamicsError(:simulate, "u0 must have length $(R + C)"))
     rr = Float64(rewiring_rate)
     (isfinite(rr) && 0.0 <= rr <= 1.0) ||
-        throw(NetworkDomainError(:rewiring_rate, rewiring_rate,
-                                 "rewiring_rate must lie in [0, 1]"))
+        throw(
+        NetworkDomainError(
+            :rewiring_rate, rewiring_rate,
+            "rewiring_rate must lie in [0, 1]"
+        )
+    )
     rewiring_rule in _VALID_REWIRING_RULES ||
-        throw(NetworkDomainError(:rewiring_rule, rewiring_rule,
-                                 "rewiring_rule must be one of $_VALID_REWIRING_RULES"))
+        throw(
+        NetworkDomainError(
+            :rewiring_rule, rewiring_rule,
+            "rewiring_rule must be one of $_VALID_REWIRING_RULES"
+        )
+    )
 
     ts_f = (Float64(tspan[1]), Float64(tspan[2]))
-    use_rewiring = rr > 0.0
-    rhs_fn = use_rewiring ? _mutualistic_rewiring_rhs! : mutualistic_rhs!
-    ode_p = use_rewiring ? _build_rewiring_ode_params(model, rr, rewiring_rule) :
-            model.params
-
-    ts, us = if method === :dopri5
-        _integrate_dopri5(rhs_fn, u_init, ts_f, ode_p;
-                          reltol=Float64(reltol), abstol=Float64(abstol),
-                          max_steps=Int(max_steps),
-                          extinction_threshold=model.extinction_threshold,
-                          dt_init=Float64(dt))
-    elseif method === :rk4
-        _integrate_rk4(rhs_fn, u_init, ts_f, ode_p; dt=Float64(dt),
-                       extinction_threshold=model.extinction_threshold,
-                       max_steps=Int(max_steps))
+    ts, us, final_u, du = if rr > 0.0
+        rewiring_p = _build_rewiring_ode_params(model, rr, rewiring_rule)
+        _run_mutualism_ode(
+            _mutualistic_rewiring_rhs!, u_init, ts_f, rewiring_p, method,
+            Float64(dt), Float64(reltol), Float64(abstol), Int(max_steps),
+            model.extinction_threshold
+        )
     else
-        throw(MutualismDynamicsError(:simulate,
-                                     "method must be :dopri5 or :rk4, got :$method"))
+        _run_mutualism_ode(
+            mutualistic_rhs!, u_init, ts_f, model.params, method,
+            Float64(dt), Float64(reltol), Float64(abstol), Int(max_steps),
+            model.extinction_threshold
+        )
     end
-    final_u = vec(us[:, end])
-    du = zeros(Float64, R + C)
-    rhs_fn(du, final_u, ode_p, ts[end])
-    rhs_norm = maximum(abs, du; init=0.0)
-    return MutualisticSimulation(ts, us, us[1:R, :], us[(R + 1):(R + C), :], final_u,
-                                 rhs_norm <= Float64(steady_tol), rhs_norm,
-                                 copy(model.network.row_species),
-                                 copy(model.network.col_species))
+    rhs_norm = maximum(abs, du; init = 0.0)
+    return MutualisticSimulation(
+        ts, us, us[1:R, :], us[(R + 1):(R + C), :], final_u,
+        rhs_norm <= Float64(steady_tol), rhs_norm,
+        copy(model.network.row_species),
+        copy(model.network.col_species)
+    )
 end
 
 """
@@ -991,8 +1193,12 @@ function mutualistic_jacobian(p::MutualisticODEParams, u_in::AbstractVector{<:Re
     R = length(p.alpha_P)
     C = length(p.alpha_A)
     length(u_in) == R + C ||
-        throw(MutualismDynamicsError(:jacobian,
-                                     "state vector must have length $(R + C), got $(length(u_in))"))
+        throw(
+        MutualismDynamicsError(
+            :jacobian,
+            "state vector must have length $(R + C), got $(length(u_in))"
+        )
+    )
     u = Float64.(u_in)
     J = zeros(Float64, R + C, R + C)
 
@@ -1061,29 +1267,31 @@ polishing active species via damped Newton–Raphson using the exact analytical 
 Returns `(u=..., plants=..., animals=..., converged=..., residual=..., is_feasible=...,
 is_locally_stable=..., max_real_eigval=...)`.
 """
-function mutualistic_equilibrium(model::MutualisticModel;
-                                 u0::AbstractVector{<:Real}=model.u0,
-                                 tspan::Tuple{Real,Real}=(0.0, 500.0), polish::Bool=true,
-                                 tol::Real=1e-10, max_newton::Integer=40)
+function mutualistic_equilibrium(
+        model::MutualisticModel;
+        u0::AbstractVector{<:Real} = model.u0,
+        tspan::Tuple{Real, Real} = (0.0, 500.0), polish::Bool = true,
+        tol::Real = 1.0e-10, max_newton::Integer = 40
+    )
     R = length(model.params.alpha_P)
     C = length(model.params.alpha_A)
-    sim = simulate_mutualism(model; u0, tspan, steady_tol=tol)
+    sim = simulate_mutualism(model; u0, tspan, steady_tol = tol)
     u = copy(sim.final_state)
     du = zeros(Float64, R + C)
     mutualistic_rhs!(du, u, model.params, 0.0)
-    res = maximum(abs, du; init=0.0)
+    res = maximum(abs, du; init = 0.0)
 
     if polish && res > Float64(tol)
         active = findall(>(model.extinction_threshold), u)
         if !isempty(active)
             for _ in 1:Int(max_newton)
                 mutualistic_rhs!(du, u, model.params, 0.0)
-                res = maximum(abs, du; init=0.0)
+                res = maximum(abs, du; init = 0.0)
                 res <= Float64(tol) && break
                 J = mutualistic_jacobian(model.params, u)
                 Ja = J[active, active]
                 fa = du[active]
-                F = lu(Ja; check=false)
+                F = lu(Ja; check = false)
                 issuccess(F) || break
                 step_a = -(F \ fa)
                 # Backtracking line search keeping active species non-negative
@@ -1104,7 +1312,7 @@ function mutualistic_equilibrium(model::MutualisticModel;
                     end
                     if valid
                         mutualistic_rhs!(du_try, u_try, model.params, 0.0)
-                        res_try = maximum(abs, du_try; init=0.0)
+                        res_try = maximum(abs, du_try; init = 0.0)
                         if res_try < res
                             copyto!(u, u_try)
                             res = res_try
@@ -1120,22 +1328,26 @@ function mutualistic_equilibrium(model::MutualisticModel;
     end
 
     mutualistic_rhs!(du, u, model.params, 0.0)
-    res = maximum(abs, du; init=0.0)
+    res = maximum(abs, du; init = 0.0)
     J_eq = mutualistic_jacobian(model.params, u)
     eigs = eigvals(J_eq)
     max_re = maximum(real, eigs)
     feas = all(>(model.extinction_threshold), u)
-    return (; u, plants=u[1:R], animals=u[(R + 1):(R + C)],
-            converged=(res <= max(Float64(tol), 1e-6)), residual=res, is_feasible=feas,
-            is_locally_stable=(max_re < -1e-9), max_real_eigval=max_re)
+    return (;
+        u, plants = u[1:R], animals = u[(R + 1):(R + C)],
+        converged = (res <= max(Float64(tol), 1.0e-6)), residual = res, is_feasible = feas,
+        is_locally_stable = (max_re < -1.0e-9), max_real_eigval = max_re,
+    )
 end
 
 # ------------------------------------------------------------------------------
 # Feasibility domain & structural stability (Rohr et al. 2014; Saavedra et al. 2017)
 # ------------------------------------------------------------------------------
 
-function _effective_interaction_matrix(p::MutualisticODEParams,
-                                       u_ref::Union{Nothing,AbstractVector{<:Real}})
+function _effective_interaction_matrix(
+        p::MutualisticODEParams,
+        u_ref::Union{Nothing, AbstractVector{<:Real}}
+    )
     R = length(p.alpha_P)
     C = length(p.alpha_A)
     S = R + C
@@ -1173,8 +1385,10 @@ end
 
 # Genz (1992) separation-of-variables Monte Carlo estimator for orthant probability
 # P(L * w > 0), w ~ N(0, I_S), computing log(Omega) accurately without underflow.
-function _genz_log_orthant(L::LowerTriangular{Float64,Matrix{Float64}}, n_samples::Int,
-                           rng::AbstractRNG)
+function _genz_log_orthant(
+        L::LowerTriangular{Float64, Matrix{Float64}}, n_samples::Int,
+        rng::AbstractRNG
+    )
     S = size(L, 1)
     S == 1 && return log(0.5)
     log_vals = Vector{Float64}(undef, n_samples)
@@ -1189,7 +1403,7 @@ function _genz_log_orthant(L::LowerTriangular{Float64,Matrix{Float64}}, n_sample
             end
             a_k = -acc / L[k, k]
             cdf_a = _normcdf(a_k)
-            pk = max(1.0 - cdf_a, 1e-300)
+            pk = max(1.0 - cdf_a, 1.0e-300)
             log_p += log(pk)
             if k < S
                 w[k] = _norminvcdf(cdf_a + pk * rand(rng))
@@ -1229,10 +1443,12 @@ computes the exact spherical orthant probability via closed form for ``S = 2`` o
 - `is_dynamically_stable`: whether all eigenvalues of ``M_{\\text{eff}}`` have negative real parts.
 - `effective_matrix`: the ``S \\times S`` matrix ``M_{\\text{eff}}``.
 """
-function mutualistic_feasibility_domain(p::MutualisticODEParams;
-                                        u_ref::Union{Nothing,AbstractVector{<:Real}}=nothing,
-                                        n_samples::Integer=4000,
-                                        rng::AbstractRNG=Xoshiro(1))
+function mutualistic_feasibility_domain(
+        p::MutualisticODEParams;
+        u_ref::Union{Nothing, AbstractVector{<:Real}} = nothing,
+        n_samples::Integer = 4000,
+        rng::AbstractRNG = Xoshiro(1)
+    )
     ns = Int(n_samples)
     ns >= 10 || throw(MutualismDynamicsError(:feasibility, "n_samples must be >= 10"))
     M = _effective_interaction_matrix(p, u_ref)
@@ -1244,10 +1460,12 @@ function mutualistic_feasibility_domain(p::MutualisticODEParams;
     V_hat = similar(V)
     @inbounds for j in 1:S
         nj = norm(@view V[:, j])
-        if nj <= 1e-15
-            return (; Omega=0.0, omega=0.0, log_Omega=-Inf, centroid=zeros(S),
-                    angle_to_centroid=NaN, is_feasible_linear=false,
-                    is_dynamically_stable=false, effective_matrix=M)
+        if nj <= 1.0e-15
+            return (;
+                Omega = 0.0, omega = 0.0, log_Omega = -Inf, centroid = zeros(S),
+                angle_to_centroid = NaN, is_feasible_linear = false,
+                is_dynamically_stable = false, effective_matrix = M,
+            )
         end
         for i in 1:S
             V_hat[i, j] = V[i, j] / nj
@@ -1255,7 +1473,7 @@ function mutualistic_feasibility_domain(p::MutualisticODEParams;
     end
 
     # Centroid vector of the simplicial cone
-    c_raw = vec(sum(V_hat; dims=2))
+    c_raw = vec(sum(V_hat; dims = 2))
     cnorm = norm(c_raw)
     centroid = cnorm > 0.0 ? c_raw ./ cnorm : zeros(S)
     anorm = norm(alpha)
@@ -1266,9 +1484,9 @@ function mutualistic_feasibility_domain(p::MutualisticODEParams;
     end
 
     eigs = eigvals(M)
-    dyn_stable = all(ev -> real(ev) < -1e-9, eigs)
+    dyn_stable = all(ev -> real(ev) < -1.0e-9, eigs)
 
-    F_M = lu(M; check=false)
+    F_M = lu(M; check = false)
     lin_feas = if issuccess(F_M)
         u_lin = -(F_M \ alpha)
         all(>(0.0), u_lin)
@@ -1278,19 +1496,21 @@ function mutualistic_feasibility_domain(p::MutualisticODEParams;
 
     # Gram matrix G = V_hat' * V_hat and inverse covariance Sigma = G^{-1}
     G = Symmetric(transpose(V_hat) * V_hat)
-    chol_G = cholesky(G; check=false)
+    chol_G = cholesky(G; check = false)
     if !issuccess(chol_G)
-        return (; Omega=0.0, omega=0.0, log_Omega=-Inf, centroid, angle_to_centroid=angle,
-                is_feasible_linear=lin_feas, is_dynamically_stable=dyn_stable,
-                effective_matrix=M)
+        return (;
+            Omega = 0.0, omega = 0.0, log_Omega = -Inf, centroid, angle_to_centroid = angle,
+            is_feasible_linear = lin_feas, is_dynamically_stable = dyn_stable,
+            effective_matrix = M,
+        )
     end
 
     log_Omega = if S == 2
         rho = clamp(dot(@view(V_hat[:, 1]), @view(V_hat[:, 2])), -1.0, 1.0)
-        log(max(acos(rho) / (2.0 * pi), 1e-300))
+        log(max(acos(rho) / (2.0 * pi), 1.0e-300))
     else
         Sigma = Symmetric(inv(chol_G))
-        chol_S = cholesky(Sigma; check=false)
+        chol_S = cholesky(Sigma; check = false)
         if !issuccess(chol_S)
             -Inf
         else
@@ -1300,15 +1520,19 @@ function mutualistic_feasibility_domain(p::MutualisticODEParams;
 
     Omega = isfinite(log_Omega) ? exp(log_Omega) : 0.0
     omega = isfinite(log_Omega) ? exp(log_Omega / S) : 0.0
-    return (; Omega, omega, log_Omega, centroid, angle_to_centroid=angle,
-            is_feasible_linear=lin_feas, is_dynamically_stable=dyn_stable,
-            effective_matrix=M)
+    return (;
+        Omega, omega, log_Omega, centroid, angle_to_centroid = angle,
+        is_feasible_linear = lin_feas, is_dynamically_stable = dyn_stable,
+        effective_matrix = M,
+    )
 end
 
-function mutualistic_feasibility_domain(model::MutualisticModel;
-                                        u_ref::Union{Nothing,AbstractVector{<:Real}}=nothing,
-                                        n_samples::Integer=4000,
-                                        rng::AbstractRNG=Xoshiro(1))
+function mutualistic_feasibility_domain(
+        model::MutualisticModel;
+        u_ref::Union{Nothing, AbstractVector{<:Real}} = nothing,
+        n_samples::Integer = 4000,
+        rng::AbstractRNG = Xoshiro(1)
+    )
     return mutualistic_feasibility_domain(model.params; u_ref, n_samples, rng)
 end
 
@@ -1345,15 +1569,21 @@ struct TippingAnalysisResult
     hysteresis_area::Float64
 end
 
-function _shift_pollinator_decay(model::MutualisticModel, decay::Float64,
-                                 u0::Vector{Float64}, tspan::Tuple{Float64,Float64})
+function _shift_pollinator_decay(
+        model::MutualisticModel, decay::Float64,
+        u0::Vector{Float64}, tspan::Tuple{Float64, Float64}
+    )
     p = model.params
-    p_new = MutualisticODEParams(copy(p.alpha_P), p.alpha_A .- decay, copy(p.beta_P),
-                                 copy(p.beta_A), copy(p.gamma_P), copy(p.gamma_A),
-                                 copy(p.h_P), copy(p.h_A))
-    return MutualisticModel(model.network, p_new; u0, tspan,
-                            extinction_threshold=model.extinction_threshold,
-                            metadata=model.metadata)
+    p_new = MutualisticODEParams(
+        copy(p.alpha_P), p.alpha_A .- decay, copy(p.beta_P),
+        copy(p.beta_A), copy(p.gamma_P), copy(p.gamma_A),
+        copy(p.h_P), copy(p.h_A)
+    )
+    return MutualisticModel(
+        model.network, p_new; u0, tspan,
+        extinction_threshold = model.extinction_threshold,
+        metadata = model.metadata
+    )
 end
 
 """
@@ -1373,16 +1603,22 @@ Optionally enables dynamic behavioural foraging rewiring via `rewiring_rate ∈ 
 `rewiring_rule` (`:abundance_weighted`, `:generalist_fallback`, or `:degree_weighted`),
 preserving bit-identical dynamics when `rewiring_rate == 0.0`.
 """
-function pollinator_decline_tipping(model::MutualisticModel;
-                                    driver_values::AbstractVector{<:Real}=collect(range(0.0,
-                                                                                        1.5;
-                                                                                        length=31)),
-                                    tspan::Tuple{Real,Real}=(0.0, 200.0),
-                                    recovery_seed::Real=1e-3,
-                                    collapse_fraction::Real=0.1,
-                                    hysteresis_tol::Real=0.05,
-                                    rewiring_rate::Real=0.0,
-                                    rewiring_rule::Symbol=:abundance_weighted)
+function pollinator_decline_tipping(
+        model::MutualisticModel;
+        driver_values::AbstractVector{<:Real} = collect(
+            range(
+                0.0,
+                1.5;
+                length = 31
+            )
+        ),
+        tspan::Tuple{Real, Real} = (0.0, 200.0),
+        recovery_seed::Real = 1.0e-3,
+        collapse_fraction::Real = 0.1,
+        hysteresis_tol::Real = 0.05,
+        rewiring_rate::Real = 0.0,
+        rewiring_rule::Symbol = :abundance_weighted
+    )
     dvals = sort(Float64.(driver_values))
     length(dvals) >= 2 ||
         throw(MutualismDynamicsError(:tipping, "driver_values must have >= 2 values"))
@@ -1391,11 +1627,19 @@ function pollinator_decline_tipping(model::MutualisticModel;
         throw(MutualismDynamicsError(:tipping, "recovery_seed must be >= 0"))
     rr = Float64(rewiring_rate)
     (isfinite(rr) && 0.0 <= rr <= 1.0) ||
-        throw(NetworkDomainError(:rewiring_rate, rewiring_rate,
-                                 "rewiring_rate must lie in [0, 1]"))
+        throw(
+        NetworkDomainError(
+            :rewiring_rate, rewiring_rate,
+            "rewiring_rate must lie in [0, 1]"
+        )
+    )
     rewiring_rule in _VALID_REWIRING_RULES ||
-        throw(NetworkDomainError(:rewiring_rule, rewiring_rule,
-                                 "rewiring_rule must be one of $_VALID_REWIRING_RULES"))
+        throw(
+        NetworkDomainError(
+            :rewiring_rule, rewiring_rule,
+            "rewiring_rule must be one of $_VALID_REWIRING_RULES"
+        )
+    )
     ts = (Float64(tspan[1]), Float64(tspan[2]))
     R = length(model.params.alpha_P)
     C = length(model.params.alpha_A)
@@ -1410,12 +1654,14 @@ function pollinator_decline_tipping(model::MutualisticModel;
     for k in 1:K
         u_start = max.(u_cur, seed_val)
         m_k = _shift_pollinator_decay(model, dvals[k], u_start, ts)
-        sim = simulate_mutualism(m_k; u0=u_start, tspan=ts, rewiring_rate=rr,
-                                 rewiring_rule=rewiring_rule)
+        sim = simulate_mutualism(
+            m_k; u0 = u_start, tspan = ts, rewiring_rate = rr,
+            rewiring_rule = rewiring_rule
+        )
         u_cur = sim.final_state
         fwd_P[k] = sum(@view u_cur[1:R])
         fwd_A[k] = sum(@view u_cur[(R + 1):(R + C)])
-        fwd_S[k] = count(>(max(model.extinction_threshold, 1e-4)), u_cur)
+        fwd_S[k] = count(>(max(model.extinction_threshold, 1.0e-4)), u_cur)
     end
 
     # Backward branch (decreasing driver starting from high-stress state)
@@ -1427,12 +1673,14 @@ function pollinator_decline_tipping(model::MutualisticModel;
     for k in K:-1:1
         u_start = max.(u_back, seed_val)
         m_k = _shift_pollinator_decay(model, dvals[k], u_start, ts)
-        sim = simulate_mutualism(m_k; u0=u_start, tspan=ts, rewiring_rate=rr,
-                                 rewiring_rule=rewiring_rule)
+        sim = simulate_mutualism(
+            m_k; u0 = u_start, tspan = ts, rewiring_rate = rr,
+            rewiring_rule = rewiring_rule
+        )
         u_back = sim.final_state
         bwd_P[k] = sum(@view u_back[1:R])
         bwd_A[k] = sum(@view u_back[(R + 1):(R + C)])
-        bwd_S[k] = count(>(max(model.extinction_threshold, 1e-4)), u_back)
+        bwd_S[k] = count(>(max(model.extinction_threshold, 1.0e-4)), u_back)
     end
 
     # Detect collapse and recovery thresholds relative to initial pollinator abundance
@@ -1457,6 +1705,8 @@ function pollinator_decline_tipping(model::MutualisticModel;
         end
     end
     has_hyst = max_diff > Float64(hysteresis_tol) * max(base_A, 1.0)
-    return TippingAnalysisResult(dvals, fwd_P, fwd_A, bwd_P, bwd_A, fwd_S, bwd_S,
-                                 collapse_thr, recovery_thr, has_hyst, area)
+    return TippingAnalysisResult(
+        dvals, fwd_P, fwd_A, bwd_P, bwd_A, fwd_S, bwd_S,
+        collapse_thr, recovery_thr, has_hyst, area
+    )
 end

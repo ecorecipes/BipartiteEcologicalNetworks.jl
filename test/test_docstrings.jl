@@ -1,7 +1,7 @@
 # Every owned exported symbol has a docstring, zero Catlab/GATlab/ACSets anywhere,
 # zero reserved ecosystem names, and zero Core.Box variables in package methods.
 
-function owned_undocumented(M; allow=Symbol[])
+function owned_undocumented(M; allow = Symbol[])
     return filter(n -> Base.which(M, n) === M && n ∉ allow, Base.Docs.undocumented_names(M))
 end
 
@@ -10,8 +10,10 @@ end
     @test length(names(BipartiteEcologicalNetworks)) > 55
 
     # ADR 0009 reserved ecosystem names must never be defined or exported
-    for reserved in (:regret, :regrets, :compose, :otimes, :id, :mcopy, :delete, :braid,
-                     :dom, :codom)
+    for reserved in (
+            :regret, :regrets, :compose, :otimes, :id, :mcopy, :delete, :braid,
+            :dom, :codom,
+        )
         @test reserved ∉ names(BipartiteEcologicalNetworks)
         @test !isdefined(BipartiteEcologicalNetworks, reserved)
     end
@@ -30,7 +32,7 @@ end
 
     # Zero Core.Box closures across all methods owned by BipartiteEcologicalNetworks
     boxed = String[]
-    for name in names(BipartiteEcologicalNetworks; all=true)
+    for name in names(BipartiteEcologicalNetworks; all = true)
         isdefined(BipartiteEcologicalNetworks, name) || continue
         f = getfield(BipartiteEcologicalNetworks, name)
         f isa Function || continue
@@ -46,9 +48,13 @@ end
                 target = statement.args[1]
                 target isa Core.SlotNumber || continue
                 occursin("Core.Box", string(statement.args[2])) || continue
-                push!(boxed,
-                      string(method.name, " (", basename(string(method.file)), ":",
-                             method.line, "): ", code.slotnames[target.id]))
+                push!(
+                    boxed,
+                    string(
+                        method.name, " (", basename(string(method.file)), ":",
+                        method.line, "): ", code.slotnames[target.id]
+                    )
+                )
             end
         end
     end
