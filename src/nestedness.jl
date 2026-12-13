@@ -91,9 +91,10 @@ function _weighted_nodf_matrix(W_in::Matrix{Float64}; order::Bool = true, strict
     cdeg = Int[count(>(0.0), @view W_in[:, j]) for j in 1:C]
 
     W, rtot_ord, ctot_ord, rdeg_ord, cdeg_ord = if order
-        # Sort by decreasing marginal total, breaking ties by decreasing degree
-        rperm = sortperm(1:R; by = i -> (-rtot[i], -rdeg[i], i))
-        cperm = sortperm(1:C; by = j -> (-ctot[j], -cdeg[j], j))
+        # Almeida-Neto & Ulrich (2011) WNODF: sort by decreasing fill (degree) first,
+        # breaking ties by decreasing marginal total.
+        rperm = sortperm(1:R; by = i -> (-rdeg[i], -rtot[i], i))
+        cperm = sortperm(1:C; by = j -> (-cdeg[j], -ctot[j], j))
         (W_in[rperm, cperm], rtot[rperm], ctot[cperm], rdeg[rperm], cdeg[cperm])
     else
         (W_in, rtot, ctot, rdeg, cdeg)
@@ -102,11 +103,10 @@ function _weighted_nodf_matrix(W_in::Matrix{Float64}; order::Bool = true, strict
     row_sum = 0.0
     n_row_pairs = (R * (R - 1)) ÷ 2
     @inbounds for i in 1:(R - 1)
-        ti = rtot_ord[i]
+        ni = rdeg_ord[i]
         for j in (i + 1):R
-            tj = rtot_ord[j]
             nj = rdeg_ord[j]
-            if ti > tj && nj > 0
+            if ni > nj && nj > 0
                 kij = 0
                 for c in 1:C
                     wjc = W[j, c]
@@ -125,11 +125,10 @@ function _weighted_nodf_matrix(W_in::Matrix{Float64}; order::Bool = true, strict
     col_sum = 0.0
     n_col_pairs = (C * (C - 1)) ÷ 2
     @inbounds for k in 1:(C - 1)
-        tk = ctot_ord[k]
+        nk = cdeg_ord[k]
         for l in (k + 1):C
-            tl = ctot_ord[l]
             nl = cdeg_ord[l]
-            if tk > tl && nl > 0
+            if nk > nl && nl > 0
                 kkl = 0
                 for r in 1:R
                     wrl = W[r, l]

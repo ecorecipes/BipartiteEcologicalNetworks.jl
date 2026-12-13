@@ -429,13 +429,15 @@ function null_network(
             copy(net.metadata)
         )
     elseif method === :patefield
-        r = row_degrees(net)
-        c = col_degrees(net)
-        W_null = _patefield_integer(rng, r, c)
+        # Patefield (AS 159) samples integer contingency tables whose entries may exceed 1;
+        # binarising them breaks degree preservation. For binary networks, delegate to the
+        # exact fixed-margin binary Curveball sampler so row and column degrees are preserved.
+        sw = n_swaps === nothing ? max(5 * R, 500) : Int(n_swaps)
+        sw >= 0 || throw(NetworkDomainError(:n_swaps, sw, "n_swaps must be >= 0"))
+        B = _curveball_binary(rng, net.incidence, sw)
         return BipartiteNetwork(
-            BitMatrix(W_null .> 0.0), copy(net.row_species),
-            copy(net.col_species), net.row_guild, net.col_guild,
-            copy(net.metadata)
+            B, copy(net.row_species), copy(net.col_species),
+            net.row_guild, net.col_guild, copy(net.metadata)
         )
     else
         throw(

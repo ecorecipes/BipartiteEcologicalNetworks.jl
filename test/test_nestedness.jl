@@ -56,4 +56,12 @@
     web = load_bundled_network(:weboflife_pollination)
     @test nodf(web).total > 70.0
     @test wnodf(web).total > 50.0
+
+    # BipartiteEcologicalNetworks-001: Almeida-Neto & Ulrich (2011) fill-first ordering and gating
+    # W = [9 0 0; 2 2 2; 1 1 0] has fill-ordered WNODF = 100/6 ≈ 16.6667 (not 30.6 from marginal totals)
+    W_fill = [9.0 0.0 0.0; 2.0 2.0 2.0; 1.0 1.0 0.0]
+    wfill = wnodf(WeightedBipartiteNetwork(W_fill))
+    @test wfill.rows ≈ 100.0 / 3.0 atol = 1.0e-12
+    @test wfill.cols ≈ 0.0 atol = 1.0e-12
+    @test wfill.total ≈ 100.0 / 6.0 atol = 1.0e-12
 end

@@ -21,6 +21,22 @@
     @test col_degrees(b_ff) == col_degrees(bweb)
     @test n_links(b_ff) == n_links(bweb)
 
+    # BipartiteEcologicalNetworks-002: binary :patefield preserves exact row and column degrees
+    M_nest5 = BitMatrix([
+        1 1 1 1 1;
+        1 1 1 1 0;
+        1 1 1 0 0;
+        1 1 0 0 0;
+        1 0 0 0 0
+    ])
+    bnest5 = BipartiteNetwork(M_nest5)
+    rdeg5, cdeg5 = row_degrees(bnest5), col_degrees(bnest5)
+    for _ in 1:200
+        bp = null_network(bnest5; method = :patefield, rng)
+        @test row_degrees(bp) == rdeg5
+        @test col_degrees(bp) == cdeg5
+    end
+
     # Weighted :equiprobable preserves exact weight multiset
     w_ee = null_network(web; method = :equiprobable, rng)
     @test sort(vec(w_ee.weights)) == sort(vec(web.weights))
