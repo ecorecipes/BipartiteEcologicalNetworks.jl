@@ -13,7 +13,7 @@ whose architecture shapes coexistence, coevolution, and vulnerability to species
 This tutorial walks through a complete structural analysis workflow in
 `BipartiteEcologicalNetworks.jl`:
 
-1. Loading bundled empirical plant–pollinator visitation webs (`:weboflife_pollination`
+1. Loading bundled synthetic plant–pollinator demo webs (`:weboflife_pollination`
    and `:mangal_pollination`) alongside a quantitative temperate seed-dispersal web, and
    inspecting connectance, degree distributions, dependence asymmetries, and one-mode
    projections.
@@ -37,7 +37,7 @@ include(joinpath("..", "_common.jl"))
 
 ## 1. Plant–pollinator and seed-dispersal networks
 
-We begin with two bundled empirical pollination webs — a Mediterranean shrubland visitation
+We begin with two bundled synthetic pollination demo webs (modelled on Mediterranean shrubland and alpine meadow visitation systems) — a Mediterranean-style shrubland visitation
 matrix (`:weboflife_pollination`, 10 plant species $\times$ 12 pollinator species) and a
 temperate meadow Mangal v2 network (`:mangal_pollination`, 6 plant species $\times$ 7
 pollinator species) — and pair them with a quantitative European woodland frugivore
@@ -390,6 +390,6 @@ png_figure(plot(p_null1, p_null2; layout=(1, 2), size=(880, 360)))
 ```
 
 In [Tutorial 2](../02_mutualistic_dynamics_and_tipping/02_mutualistic_dynamics_and_tipping.md),
-we embed these empirical plant–pollinator architectures inside Bastolla–Rohr saturating
+we embed these synthetic plant–pollinator demo architectures inside Bastolla–Rohr saturating
 mutualistic ODEs to examine structural stability, pollinator-decline tipping points, and
 conservation interventions.

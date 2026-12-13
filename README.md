@@ -38,7 +38,7 @@ Julia ecosystem (Julia 1.13+).
   structural or dynamical secondary extinction cascades (`secondary_extinctions`).
 - **Empirical loaders and bundled offline fixtures**: parsers, local loaders, and optional
   HTTP fetchers for Web-of-Life (CSV/JSON), Mangal REST API v2 (JSON), and GloBI
-  (TSV/JSON), plus five bundled realistic ecological datasets accessible via
+  (TSV/JSON), plus five bundled synthetic ecological demo datasets accessible via
   `load_bundled_network`.
 - **Ecosystem integration**: implements `EcologicalInterfaces` decision-adapter verbs
   (`with_parameters`, `apply_action`, `simulate`, `outcome`) and pluggable
@@ -52,7 +52,7 @@ Julia ecosystem (Julia 1.13+).
 ```julia
 using BipartiteEcologicalNetworks
 
-# Load a bundled Mediterranean plant-pollinator visitation web
+# Load a bundled synthetic Mediterranean-style plant-pollinator demo web
 web = load_bundled_network(:weboflife_pollination)
 
 # Structure: nestedness, specialisation, and modularity
@@ -75,7 +75,7 @@ sim = simulate_multilayer(kefi; tspan=(0.0, 120.0))
 - **Executed Quarto vignettes** live under `vignettes/` (rendered once to GitHub-flavoured
   Markdown, standalone HTML, and LuaLaTeX PDF via `scripts/render_vignettes.jl`) and are
   synced into `docs/src/tutorials/` via `scripts/sync_vignettes.jl`:
-  1. `01_bipartite_structure_and_null_models`: empirical plant–pollinator and
+  1. `01_bipartite_structure_and_null_models`: plant–pollinator and
      seed-dispersal webs, `nodf` / `wnodf`, Blüthgen $d'$ / $H_2'$, Barber/Beckett
      modularity $Q_B$, and all five null models.
   2. `02_mutualistic_dynamics_and_tipping`: Bastolla–Rohr Holling type-II mutualistic
