@@ -2,16 +2,19 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en-GB" xml:lang="en-GB">
 <head>
   <meta charset="utf-8" />
-  <meta name="generator" content="pandoc" />
+  <meta name="generator" content="pandoc 3.10" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Simon Frost" />
   <title>Empirical network loaders, Kéfi multilayer communities, and extinction cascades</title>
   <style>
 
-code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: min(4vw, 1.5em);}
-div.column{flex: auto; overflow-x: auto;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
 div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
 
 ul.task-list[class]{list-style: none;}
@@ -281,8 +284,8 @@ pool and returns a <code>MultilayerEcologicalNetwork</code> with
 <code>:facilitative</code> layers
 (<code>layer_names(net_globi_inline)</code> =
 <code>[:facilitative, :mutualistic, :trophic]</code>).</p>
-<p>We can also inspect all five offline empirical fixtures bundled in
-the package:</p>
+<p>We can also inspect all five offline synthetic demo fixtures bundled
+in the package:</p>
 <div class="sourceCode" id="cb3"><pre class="sourceCode julia"><code class="sourceCode julia"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>bundled_rows <span class="op">=</span> <span class="fu">map</span>(<span class="fu">bundled_network_names</span>()) <span class="cf">do</span> nm</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    obj <span class="op">=</span> <span class="fu">load_bundled_network</span>(nm)</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    detail <span class="op">=</span> obj isa MultilayerEcologicalNetwork ?</span>

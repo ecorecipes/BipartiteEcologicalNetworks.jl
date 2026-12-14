@@ -22,7 +22,7 @@ coexistence, coevolution, and vulnerability to species loss. This
 tutorial walks through a complete structural analysis workflow in
 `BipartiteEcologicalNetworks.jl`:
 
-1.  Loading bundled empirical plant–pollinator visitation webs
+1.  Loading bundled synthetic plant–pollinator demo webs
     (`:weboflife_pollination` and `:mangal_pollination`) alongside a
     quantitative temperate seed-dispersal web, and inspecting
     connectance, degree distributions, dependence asymmetries, and
@@ -50,9 +50,11 @@ include(joinpath("..", "_common.jl"))
 
 ## 1. Plant–pollinator and seed-dispersal networks
 
-We begin with two bundled empirical pollination webs — a Mediterranean
-shrubland visitation matrix (`:weboflife_pollination`, 10 plant species
-$\times$ 12 pollinator species) and a temperate meadow Mangal v2 network
+We begin with two bundled synthetic pollination demo webs (modelled on
+Mediterranean shrubland and alpine meadow visitation systems) — a
+Mediterranean-style shrubland visitation matrix
+(`:weboflife_pollination`, 10 plant species $\times$ 12 pollinator
+species) and a temperate meadow Mangal v2 network
 (`:mangal_pollination`, 6 plant species $\times$ 7 pollinator species) —
 and pair them with a quantitative European woodland frugivore
 seed-dispersal matrix (`WeightedBipartiteNetwork`) structured into
@@ -196,9 +198,9 @@ md_table(["network", "NODF", "NODF_rows", "NODF_cols", "WNODF", "WNODF_rows",
 
 | network | NODF | NODF_rows | NODF_cols | WNODF | WNODF_rows | WNODF_cols | WNODF (weak) |
 |:---|---:|---:|---:|---:|---:|---:|---:|
-| Mediterranean pollination (Web-of-Life) | 87.69 | 89.58 | 86.4 | 86.85 | 87.91 | 86.13 | 88.27 |
-| Temperate meadow pollination (Mangal) | 44.68 | 45 | 44.44 | 40.05 | 38.33 | 41.27 | 41.44 |
-| Woodland seed dispersal (Frugivores) | 71.97 | 70 | 74.6 | 63.71 | 61.77 | 66.3 | 63.71 |
+| Mediterranean pollination (Web-of-Life) | 87.69 | 89.58 | 86.4 | 79.12 | 85.57 | 74.72 | 80.41 |
+| Temperate meadow pollination (Mangal) | 44.68 | 45 | 44.44 | 35.88 | 33.89 | 37.3 | 37.27 |
+| Woodland seed dispersal (Frugivores) | 71.97 | 70 | 74.6 | 41.47 | 32.86 | 52.95 | 41.47 |
 
 Notice the stark architectural separation: `:weboflife_pollination`
 exhibits very high binary ($\text{NODF} = 87.69$) and quantitative
@@ -411,11 +413,11 @@ md_table(["null model", "NODF obs", "NODF null", "NODF sd", "z (NODF)", "p_up",
 
 | null model | NODF obs | NODF null | NODF sd | z (NODF) | p_up | WNODF obs | WNODF null | WNODF sd | z (WNODF) | p_up |
 |:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `equiprobable` | 87.69 | 60.09 | 4.96 | 5.56 | 0.01 | 86.85 | 36.94 | 2.63 | 18.98 | 0.01 |
-| `proportional` | 87.69 | 68.61 | 4.71 | 4.05 | 0.01 | 86.85 | 76.41 | 3.42 | 3.05 | 0.01 |
-| `fixed_fixed` | 87.69 | 87.37 | 0.61 | 0.53 | 0.34 | 86.85 | 53.8 | 3.2 | 10.34 | 0.01 |
-| `patefield` | 87.69 | 51.2 | 4.6 | 7.94 | 0.01 | 86.85 | 76.72 | 2.56 | 3.95 | 0.01 |
-| `vazquez` | 87.69 | 68.41 | 4.65 | 4.15 | 0.01 | 86.85 | 73.02 | 3.58 | 3.86 | 0.01 |
+| `equiprobable` | 87.69 | 60.09 | 4.96 | 5.56 | 0.01 | 79.12 | 27.76 | 3.47 | 14.81 | 0.01 |
+| `proportional` | 87.69 | 68.61 | 4.71 | 4.05 | 0.01 | 79.12 | 64.75 | 5.02 | 2.86 | 0.01 |
+| `fixed_fixed` | 87.69 | 87.37 | 0.61 | 0.53 | 0.34 | 79.12 | 44.05 | 3.64 | 9.63 | 0.01 |
+| `patefield` | 87.69 | 87.49 | 0.5 | 0.4 | 0.35 | 79.12 | 64.76 | 4.64 | 3.09 | 0.01 |
+| `vazquez` | 87.69 | 68.41 | 4.65 | 4.15 | 0.01 | 79.12 | 64.73 | 4.23 | 3.4 | 0.01 |
 
 Using `metric_zscore`, the exact same null-model machinery tests
 specialisation ($H_2'$) and modularity ($Q_B$) on `:mangal_pollination`
@@ -489,7 +491,7 @@ png_figure(plot(p_null1, p_null2; layout=(1, 2), size=(880, 360)))
 
 In [Tutorial
 2](../02_mutualistic_dynamics_and_tipping/02_mutualistic_dynamics_and_tipping.md),
-we embed these empirical plant–pollinator architectures inside
+we embed these synthetic plant–pollinator demo architectures inside
 Bastolla–Rohr saturating mutualistic ODEs to examine structural
 stability, pollinator-decline tipping points, and conservation
 interventions.

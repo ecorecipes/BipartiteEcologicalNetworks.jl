@@ -123,8 +123,8 @@ shared species pool and returns a `MultilayerEcologicalNetwork` with
 (`layer_names(net_globi_inline)` =
 `[:facilitative, :mutualistic, :trophic]`).
 
-We can also inspect all five offline empirical fixtures bundled in the
-package:
+We can also inspect all five offline synthetic demo fixtures bundled in
+the package:
 
 ``` julia
 bundled_rows = map(bundled_network_names()) do nm
